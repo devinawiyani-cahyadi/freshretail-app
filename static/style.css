@@ -608,3 +608,20 @@ button[disabled] .spinner-border { vertical-align: -2px; }
 /* Riwayat & Tren: tabel Ranking Produk setinggi grafik "Rata-rata Penjualan per Hari" dan bisa di-scroll,
    jadi kartu grafik tidak melar dan tidak ada ruang kosong di bawah grafik. */
 .card-body.ranking-scroll { max-height: 282px; overflow-y: auto; }
+
+/* Pesan feedback (flash): ikon + judul + pesan, garis warna di kiri, sukses/info menutup sendiri. */
+.app-flash { position: relative; overflow: hidden; display: flex; align-items: flex-start; gap: 12px; padding: 13px 44px 13px 14px; font-size: 13px; line-height: 1.45; border-left-width: 4px; }
+.app-flash .flash-ikon { font-size: 19px; line-height: 1; margin-top: 1px; flex: none; }
+.app-flash .flash-isi { flex: 1; min-width: 0; }
+.app-flash .flash-judul { font-weight: 700; font-size: 13px; margin-bottom: 1px; color: #eef4fb; }
+.app-flash .flash-pesan { color: inherit; }
+.app-flash .btn-close { top: 50%; transform: translateY(-50%); padding: 12px; }
+.app-flash .flash-waktu { position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; transform-origin: left; background: currentColor; opacity: .45; }
+.app-flash.flash-success { border-left-color: #c4f36b; } .app-flash.flash-success .flash-ikon { color: #c4f36b; }
+.app-flash.flash-info    { border-left-color: #5ce1db; } .app-flash.flash-info .flash-ikon    { color: #5ce1db; }
+.app-flash.flash-warning { border-left-color: #f6bc69; } .app-flash.flash-warning .flash-ikon { color: #f6bc69; }
+.app-flash.flash-danger  { border-left-color: #ff6b7a; color: #ffc9cf; background: rgba(255,107,122,.08); border-color: rgba(255,107,122,.28); }
+.app-flash.flash-danger .flash-ikon { color: #ff6b7a; }
+@keyframes flashMasuk { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+.app-flash.show { animation: flashMasuk .25s ease-out; }
+@media (prefers-reduced-motion: reduce) { .app-flash.show { animation: none; } .app-flash .flash-waktu { display: none; } }

@@ -676,7 +676,7 @@ def input_data():
             if not product or qty < 0 or price < 0:
                 raise ValueError
         except (KeyError, ValueError):
-            flash("Data tidak valid. Periksa tanggal, nama produk, dan jumlah.", "danger")
+            flash("Penjualan belum bisa disimpan. Pastikan tanggal terisi, nama produk diisi, dan jumlah berupa angka 0 atau lebih.", "danger")
             return redirect(url_for("input_data"))
         execute_sesi("INSERT INTO sales(session_id, date, product, quantity, price) VALUES (?,?,?,?,?)",
                      (sid, d, product, qty, price))
@@ -764,7 +764,7 @@ def _panaskan(sid):
 def upload_csv():
     f = request.files.get("file")
     if not f or not f.filename:
-        flash("Pilih file CSV terlebih dahulu.", "warning")
+        flash("Belum ada file yang dipilih. Pilih file .csv di kolom File CSV, lalu klik Upload & Impor.", "warning")
         return redirect(url_for("input_data"))
 
     aliases = {
@@ -782,7 +782,7 @@ def upload_csv():
         sep = _deteksi_pemisah(stream)
     except Exception as e:
         app.logger.warning("Gagal membaca CSV: %s", e)
-        flash("Gagal membaca CSV. Pastikan file berformat CSV dengan pemisah koma atau titik koma.", "danger")
+        flash("File tidak bisa dibaca sebagai CSV. Kalau dari Excel, simpan ulang lewat Save As \u2192 CSV (Comma delimited), lalu upload lagi.", "danger")
         return redirect(url_for("input_data"))
 
     conn = get_db(sid)
@@ -810,7 +810,7 @@ def upload_csv():
                 col = {k: next((n for n in names if n in raw.columns), None) for k, names in aliases.items()}
                 if not col["date"] or not col["quantity"]:
                     conn.close()
-                    flash("CSV wajib punya kolom 'tanggal' dan 'jumlah' (opsional: 'produk', 'harga').", "danger")
+                    flash("Kolom wajib tidak ditemukan. CSV harus punya kolom 'tanggal' dan 'jumlah' (opsional: 'produk', 'harga'). Klik Unduh contoh CSV untuk melihat formatnya.", "danger")
                     return redirect(url_for("input_data"))
                 nama_kolom = list(raw.columns)
             else:
@@ -851,7 +851,7 @@ def upload_csv():
     except Exception as e:
         conn.rollback()                            # gagal di tengah jalan = tidak ada data setengah masuk
         app.logger.warning("Gagal membaca CSV: %s", e)
-        flash("Gagal membaca CSV. Pastikan file berformat CSV dengan pemisah koma atau titik koma.", "danger")
+        flash("File tidak bisa dibaca sebagai CSV. Kalau dari Excel, simpan ulang lewat Save As \u2192 CSV (Comma delimited), lalu upload lagi.", "danger")
         return redirect(url_for("input_data"))
     finally:
         try:
@@ -860,7 +860,7 @@ def upload_csv():
             pass
 
     if col is None:                                # file kosong / tanpa header
-        flash("Gagal membaca CSV. Pastikan file berformat CSV dengan pemisah koma atau titik koma.", "danger")
+        flash("File tidak bisa dibaca sebagai CSV. Kalau dari Excel, simpan ulang lewat Save As \u2192 CSV (Comma delimited), lalu upload lagi.", "danger")
         return redirect(url_for("input_data"))
     if imported:
         data_berubah(sid)
@@ -934,7 +934,7 @@ def update_stock():
         if not product or cur < 0 or mn < 0 or lt < 0:
             raise ValueError
     except (KeyError, ValueError):
-        flash("Data stok tidak valid.", "danger")
+        flash("Stok belum bisa disimpan. Pastikan nama produk diisi, dan stok, stok minimum, serta lead time berupa angka 0 atau lebih.", "danger")
         return redirect(url_for("input_data"))
     execute_sesi(
         """INSERT INTO stock(session_id, product, current_stock, min_stock, lead_time, updated_at)
@@ -975,7 +975,7 @@ def predict():
             z = float(form.get("service") or 1.65)
             cur = float(form["current_stock"]) if form.get("current_stock", "") != "" else None
         except ValueError:
-            flash("Input prediksi tidak valid.", "danger")
+            flash("Prediksi belum bisa dihitung. Pastikan produk dipilih, tanggal terisi, dan stok saat ini berupa angka.", "danger")
             return render_template("prediksi.html", products=products, produk_banyak=produk_banyak,
                                    stocks=stocks, form=form, result=None)
 

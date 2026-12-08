@@ -88,7 +88,7 @@ async function proses(m) {
   if (m.items) {
     items = [];
     for (const [k, v] of m.items) {
-      if (v instanceof Blob) items.push([k, { filename: v.name || 'file', bytes: new Uint8Array(await v.arrayBuffer()) }]);
+      if (v instanceof Blob) items.push([k, { filename: (v.name !== undefined ? v.name : 'file'), bytes: new Uint8Array(await v.arrayBuffer()) }]);
       else items.push([k, String(v)]);
     }
   }

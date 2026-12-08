@@ -84,9 +84,20 @@
 
     <div class="page-content">
       {% with messages = get_flashed_messages(with_categories=true) %}
+        {% set judul = {'success': 'Berhasil', 'danger': 'Gagal', 'warning': 'Perlu diperhatikan', 'info': 'Informasi'} %}
+        {% set ikon = {'success': 'bi-check-circle-fill', 'danger': 'bi-x-octagon-fill', 'warning': 'bi-exclamation-triangle-fill', 'info': 'bi-info-circle-fill'} %}
         {% for cat, msg in messages %}
-          <div class="alert alert-{{ cat }} alert-dismissible fade show app-flash" role="alert">{{ msg }}
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Tutup"></button>
+          {# Pesan sukses & info hilang sendiri (bisa ditahan dengan arahkan mouse); error & peringatan tetap sampai ditutup. #}
+          <div class="alert alert-{{ cat }} alert-dismissible fade show app-flash flash-{{ cat }}"
+               role="{{ 'alert' if cat in ('danger', 'warning') else 'status' }}"
+               {% if cat in ('success', 'info') %}data-auto-tutup="8000"{% endif %}>
+            <i class="bi {{ ikon.get(cat, 'bi-info-circle-fill') }} flash-ikon" aria-hidden="true"></i>
+            <div class="flash-isi">
+              <div class="flash-judul">{{ judul.get(cat, 'Informasi') }}</div>
+              <div class="flash-pesan">{{ msg }}</div>
+            </div>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Tutup pesan"></button>
+            {% if cat in ('success', 'info') %}<div class="flash-waktu" aria-hidden="true"></div>{% endif %}
           </div>
         {% endfor %}
       {% endwith %}
@@ -313,6 +324,25 @@ window.addEventListener('pageshow', function () {
   document.querySelectorAll('button[data-loading][disabled]').forEach(function (b) {
     if (b.dataset.asli) { b.innerHTML = b.dataset.asli; b.disabled = false; }
   });
+});
+</script>
+<script>
+// Pesan feedback: sukses/info menutup sendiri setelah beberapa detik; berhenti sementara saat diarahkan mouse.
+document.querySelectorAll('.app-flash[data-auto-tutup]').forEach(function (el) {
+  var total = Number(el.getAttribute('data-auto-tutup')), sisa = total, mulai = Date.now(), timer = null;
+  var bar = el.querySelector('.flash-waktu');
+  function jalan() {
+    mulai = Date.now();
+    if (bar) { bar.style.transition = 'transform ' + sisa + 'ms linear'; bar.style.transform = 'scaleX(0)'; }
+    timer = setTimeout(function () { el.classList.remove('show'); setTimeout(function () { el.remove(); }, 200); }, sisa);
+  }
+  function jeda() {
+    clearTimeout(timer); sisa = Math.max(800, sisa - (Date.now() - mulai));
+    if (bar) { var w = bar.getBoundingClientRect().width / el.getBoundingClientRect().width; bar.style.transition = 'none'; bar.style.transform = 'scaleX(' + w + ')'; }
+  }
+  el.addEventListener('mouseenter', jeda); el.addEventListener('mouseleave', jalan);
+  el.addEventListener('focusin', jeda); el.addEventListener('focusout', jalan);
+  requestAnimationFrame(function () { requestAnimationFrame(jalan); });
 });
 </script>
 </body>
