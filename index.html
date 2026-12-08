@@ -13,9 +13,17 @@
   .logo { font-size: 28px; font-weight: 800; letter-spacing: -.5px; margin-bottom: 6px; }
   .logo span { color: #c6f432; }
   .sub { color: #8fa3bf; font-size: 14px; margin-bottom: 26px; }
-  .bar { height: 8px; border-radius: 99px; background: #1b2a41; overflow: hidden; }
-  .isi { height: 100%; width: 0; background: linear-gradient(90deg, #2dd4bf, #c6f432); transition: width .4s; }
-  #teks { margin-top: 12px; font-size: 13px; color: #8fa3bf; min-height: 18px; }
+  .persen { font-size: 44px; font-weight: 800; letter-spacing: -1px; color: #c6f432; line-height: 1; margin-bottom: 14px; font-variant-numeric: tabular-nums; }
+  .bar { height: 10px; border-radius: 99px; background: #1b2a41; overflow: hidden; }
+  .isi { height: 100%; width: 0; background: linear-gradient(90deg, #2dd4bf, #c6f432); transition: width .3s; }
+  #teks { margin-top: 14px; font-size: 14px; color: #e6edf7; font-weight: 600; min-height: 18px; }
+  #detail { margin-top: 4px; font-size: 13px; color: #8fa3bf; min-height: 17px; font-variant-numeric: tabular-nums; }
+  .waktu { display: flex; justify-content: space-between; margin-top: 16px; font-size: 12px; color: #8fa3bf; font-variant-numeric: tabular-nums; }
+  .waktu b { color: #e6edf7; font-weight: 600; }
+  .langkah { display: flex; gap: 6px; justify-content: center; margin-top: 16px; }
+  .langkah span { width: 34px; height: 4px; border-radius: 9px; background: #1b2a41; }
+  .langkah span.ok { background: #2dd4bf; }
+  .langkah span.aktif { background: #c6f432; }
   .catatan { margin-top: 22px; font-size: 12px; color: #61748f; line-height: 1.5; }
   .err { color: #ff8a8a; }
   button.ulang { margin-top: 16px; background: #c6f432; color: #0b1423; border: 0; border-radius: 8px; padding: 9px 18px; font-weight: 700; cursor: pointer; }
@@ -28,9 +36,13 @@
   <div class="kotak">
     <div class="logo">fresh<span>retail</span></div>
     <div class="sub">Prediksi stok &amp; penjualan</div>
-    <div class="bar"><div class="isi" id="isi"></div></div>
+    <div class="persen" id="persen" aria-live="polite">0%</div>
+    <div class="bar" role="progressbar" aria-label="Memuat aplikasi" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="bar"><div class="isi" id="isi"></div></div>
     <div id="teks">Menyiapkan…</div>
-    <div class="catatan">Pembukaan pertama butuh sekitar 30–60 detik karena aplikasi dimuat langsung di browser kamu.<br>
+    <div id="detail"></div>
+    <div class="langkah" id="langkah"></div>
+    <div class="waktu"><span>Berjalan: <b id="lalu">0 dtk</b></span><span>Perkiraan sisa: <b id="sisa">menghitung…</b></span></div>
+    <div class="catatan">Pembukaan pertama butuh sekitar 30–60 detik karena aplikasi dimuat langsung di browser kamu. Pembukaan berikutnya lebih cepat.<br>
       Data yang kamu upload hanya tersimpan di browser ini dan hilang saat tab ditutup.</div>
   </div>
 </div>
@@ -48,11 +60,46 @@
   let nomor = 0;
   let siap = false;
 
-  function tampilProgres(text, pct) {
-    document.getElementById('teks').textContent = text;
-    document.getElementById('isi').style.width = pct + '%';
+  // Tampilan loading: persen besar, langkah ke-berapa, detail (MB / file), waktu berjalan & perkiraan sisa.
+  const mulaiMuatAwal = Date.now();
+  let pctLapor = 0, pctTampil = 0, batasLangkah = 65, langkahNow = 1, langkahTotal = 5, muatSelesai = false;
+  const el = (id) => document.getElementById(id);
+  function detik(n) { n = Math.max(0, Math.round(n)); return n < 60 ? n + ' dtk' : Math.floor(n / 60) + ' mnt ' + (n % 60) + ' dtk'; }
+  function gambarProgres() {
+    const p = Math.min(100, pctTampil);
+    el('persen').textContent = Math.floor(p) + '%';
+    el('isi').style.width = p + '%';
+    el('bar').setAttribute('aria-valuenow', Math.floor(p));
+    const lalu = (Date.now() - mulaiMuatAwal) / 1000;
+    el('lalu').textContent = detik(lalu);
+    if (muatSelesai) el('sisa').textContent = 'selesai';
+    else if (p >= 5 && lalu >= 3) el('sisa').textContent = '± ' + detik(lalu * (100 - p) / p);
+    let s = '';
+    for (let i = 1; i <= langkahTotal; i++) s += '<span class="' + (i < langkahNow ? 'ok' : i === langkahNow ? 'aktif' : '') + '"></span>';
+    el('langkah').innerHTML = s;
+  }
+  // Di sela laporan, angka tetap bergerak pelan mendekati batas langkah ini (tidak pernah melewatinya),
+  // supaya tidak terlihat macet saat sedang menyiapkan library.
+  const pemutar = setInterval(() => {
+    if (muatSelesai) return;
+    const target = Math.max(pctLapor, pctTampil + (batasLangkah - 0.5 - pctTampil) * 0.03);
+    pctTampil = Math.min(Math.max(pctTampil, target), Math.max(pctLapor, batasLangkah - 0.5));
+    gambarProgres();
+  }, 200);
+  function tampilProgres(text, pct, m) {
+    m = m || {};
+    if (m.langkah) { langkahNow = m.langkah; langkahTotal = m.langkahTotal || langkahTotal; }
+    if (m.batas) batasLangkah = m.batas;
+    pctLapor = Math.max(pctLapor, pct);
+    pctTampil = Math.max(pctTampil, pctLapor);
+    el('teks').textContent = (m.langkah ? 'Langkah ' + m.langkah + ' dari ' + langkahTotal + ': ' : '') + text;
+    el('detail').textContent = m.detail || '';
+    if (pct >= 100) { muatSelesai = true; clearInterval(pemutar); pctTampil = 100; langkahNow = langkahTotal + 1; }
+    gambarProgres();
   }
   function tampilError(text) {
+    clearInterval(pemutar);
+    el('sisa').textContent = '–'; el('detail').textContent = '';
     layar.style.display = 'flex';
     document.getElementById('teks').innerHTML = '<span class="err">Gagal memuat aplikasi: ' +
       String(text).replace(/</g, '&lt;') + '</span><br><button class="ulang" onclick="location.reload()">Coba lagi</button>';
@@ -60,9 +107,9 @@
 
   worker.onmessage = (e) => {
     const m = e.data;
-    if (m.type === 'progress') tampilProgres(m.text, m.pct);
+    if (m.type === 'progress') tampilProgres(m.text, m.pct, m);
     else if (m.type === 'error') tampilError(m.text);
-    else if (m.type === 'ready') { siap = true; tampilProgres('Siap', 100); buka('GET', jalurDariHash(), null, false); }
+    else if (m.type === 'ready') { siap = true; tampilProgres('Membuka aplikasi…', 100); buka('GET', jalurDariHash(), null, false); }
     else if (m.type === 'res') { const f = tunggu.get(m.id); tunggu.delete(m.id); if (f) f(m); }
   };
   worker.onerror = (e) => tampilError(e.message || 'worker error');
