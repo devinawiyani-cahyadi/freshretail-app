@@ -29,6 +29,12 @@
   button.ulang { margin-top: 16px; background: #c6f432; color: #0b1423; border: 0; border-radius: 8px; padding: 9px 18px; font-weight: 700; cursor: pointer; }
   #bingkai { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; display: none; background: #0b1423; }
   #muat { position: fixed; top: 0; left: 0; height: 3px; width: 0; background: #c6f432; z-index: 20; transition: width .3s; display: none; }
+  /* Kotak proses di dalam aplikasi (pindah halaman, upload, prediksi): persen + keterangan + waktu. */
+  #proses { position: fixed; inset: 0; z-index: 15; display: none; align-items: center; justify-content: center; background: rgba(6, 12, 22, .55); backdrop-filter: blur(2px); }
+  #proses .kartu { width: min(360px, 86vw); background: #111d30; border: 1px solid #22324a; border-radius: 16px; padding: 22px 22px 18px; box-shadow: 0 20px 50px rgba(0,0,0,.45); text-align: center; }
+  #proses .judul { font-size: 15px; font-weight: 700; color: #e6edf7; }
+  #proses .pp { font-size: 34px; font-weight: 800; color: #c6f432; margin: 10px 0 12px; line-height: 1; font-variant-numeric: tabular-nums; }
+  #proses .ket { margin-top: 10px; font-size: 12px; color: #8fa3bf; font-variant-numeric: tabular-nums; }
 </style>
 </head>
 <body>
@@ -47,6 +53,14 @@
   </div>
 </div>
 <div id="muat"></div>
+<div id="proses" role="status" aria-live="polite">
+  <div class="kartu">
+    <div class="judul" id="pJudul">Memproses…</div>
+    <div class="pp" id="pPersen">0%</div>
+    <div class="bar"><div class="isi" id="pIsi"></div></div>
+    <div class="ket" id="pKet"></div>
+  </div>
+</div>
 <iframe id="bingkai" title="FreshRetail"></iframe>
 <script>
 (function () {
@@ -56,6 +70,8 @@
   const layar = document.getElementById('layar');
   const muat = document.getElementById('muat');
   const worker = new Worker(BASE + 'pages/worker.js');
+  // Data sesi hanya hidup di tab ini: setiap halaman dibuka ulang, data & model mulai dari kosong.
+  try { sessionStorage.removeItem('fr_data_mb'); sessionStorage.removeItem('fr_model_siap'); } catch (e) {}
   const tunggu = new Map();
   let nomor = 0;
   let siap = false;
@@ -151,23 +167,84 @@
     return res;
   }
 
-  let timerMuat = null;
-  function mulaiMuat() {
-    clearTimeout(timerMuat);
+  // Proses di dalam aplikasi: kotak dengan persen, jenis proses, dan waktu. Python tidak melaporkan kemajuan,
+  // jadi persen dihitung dari lama proses sejenis sebelumnya (disimpan di browser) dan tidak pernah 100% sebelum selesai.
+  let timerMuat = null, timerKotak = null, mulaiProses = 0, perkiraanDtk = 2, jenisProses = '';
+  const prosesEl = document.getElementById('proses');
+  function jenisDari(method, path, items) {
+    const p = path.split('?')[0];
+    let mbFile = 0;
+    (items || []).forEach(([, v]) => { if (v instanceof Blob) mbFile += v.size / 1048576; });
+    if (p === '/input/upload') return { kunci: 'upload', judul: 'Mengimpor data CSV', dtk: 2 + mbFile * 0.6, mb: mbFile };
+    if (p === '/prediksi' && (method === 'POST' || path.includes('product='))) {
+      // Melatih model pertama kali lama (sebanding ukuran data); setelah itu prediksi produk lain cepat.
+      const mbData = Number(sessionStorage.getItem('fr_data_mb') || 0);
+      if (sessionStorage.getItem('fr_model_siap') === '1') return { kunci: 'prediksi_cepat', judul: 'Menghitung prediksi', dtk: 3 };
+      return { kunci: 'latih', judul: 'Melatih model & menghitung prediksi', dtk: 3 + mbData * 20, mb: mbData };
+    }
+    if (method === 'POST') return { kunci: 'simpan', judul: 'Menyimpan perubahan', dtk: 1.5 };
+    if (p === '/tren') return { kunci: 'tren', judul: 'Menyiapkan grafik tren', dtk: 2 };
+    return { kunci: 'halaman', judul: 'Membuka halaman', dtk: 1.5 };
+  }
+  function riwayat(kunci) { try { return JSON.parse(localStorage.getItem('fr_lama_' + kunci)); } catch (e) { return null; } }
+  function gambarKotak() {
+    const t = (Date.now() - mulaiProses) / 1000;
+    const T = Math.max(0.8, perkiraanDtk);
+    const pct = t < T ? 90 * t / T : 90 + 8 * (1 - Math.exp(-(t - T) / T));
+    document.getElementById('pPersen').textContent = Math.floor(pct) + '%';
+    document.getElementById('pIsi').style.width = pct + '%';
+    const sisa = Math.max(1, Math.round(perkiraanDtk - t));
+    document.getElementById('pKet').textContent = 'Berjalan ' + Math.floor(t) + ' dtk · ' +
+      (t < perkiraanDtk ? 'perkiraan sisa ± ' + sisa + ' dtk' : 'lebih lama dari perkiraan, masih diproses…');
+  }
+  function mulaiMuat(method, path, items) {
+    clearTimeout(timerMuat); clearTimeout(timerKotak); clearInterval(gambarKotak.iv);
     muat.style.display = 'block'; muat.style.width = '15%';
     timerMuat = setTimeout(() => { muat.style.width = '70%'; }, 400);
+    const j = jenisDari(method, path, items);
+    const r = riwayat(j.kunci);
+    perkiraanDtk = r ? ((j.kunci === 'upload' || j.kunci === 'latih') ? Math.max(1.5, r.dasar + j.mb * r.perMb) : r.dtk) : j.dtk;
+    jenisProses = j; mulaiProses = Date.now();
+    document.getElementById('pJudul').textContent = j.judul + '…';
+    // Kotak baru muncul kalau proses lebih dari 0,4 detik (pindah halaman cepat tidak perlu kotak).
+    timerKotak = setTimeout(() => { gambarKotak(); prosesEl.style.display = 'flex'; gambarKotak.iv = setInterval(gambarKotak, 200); }, 400);
   }
   function selesaiMuat() {
-    clearTimeout(timerMuat);
+    clearTimeout(timerMuat); clearTimeout(timerKotak); clearInterval(gambarKotak.iv);
+    const lama = (Date.now() - mulaiProses) / 1000, j = jenisProses;
+    try {
+      if (j && j.kunci === 'upload') localStorage.setItem('fr_lama_upload', JSON.stringify({ dasar: 1.5, perMb: j.mb > 0.5 ? Math.max(0.05, (lama - 1.5) / j.mb) : 0.6 }));
+      else if (j && j.kunci === 'latih') localStorage.setItem('fr_lama_latih', JSON.stringify({ dasar: 3, perMb: j.mb > 0.3 ? Math.max(1, (lama - 3) / j.mb) : 20 }));
+      else if (j) localStorage.setItem('fr_lama_' + j.kunci, JSON.stringify({ dtk: Math.max(0.8, lama) }));
+    } catch (e) {}
+    if (prosesEl.style.display === 'flex') {
+      document.getElementById('pPersen').textContent = '100%';
+      document.getElementById('pIsi').style.width = '100%';
+      document.getElementById('pKet').textContent = 'Selesai dalam ' + Math.max(1, Math.round(lama)) + ' dtk';
+      setTimeout(() => { prosesEl.style.display = 'none'; }, 350);
+    }
     muat.style.width = '100%';
     setTimeout(() => { muat.style.display = 'none'; muat.style.width = '0'; }, 250);
   }
 
+  // Catat ukuran data yang di-upload dan apakah model sudah dilatih (dipakai untuk perkiraan waktu).
+  function catatData(method, path, items, res) {
+    const p = path.split('?')[0];
+    if (method !== 'POST') { if (p === '/prediksi' && path.includes('product=') && res.status === 200) sessionStorage.setItem('fr_model_siap', '1'); return; }
+    if (p === '/prediksi') { if (res.status === 200 || res.status === 302) sessionStorage.setItem('fr_model_siap', '1'); return; }
+    if (p === '/input/clear' || p === '/sesi/hapus') sessionStorage.setItem('fr_data_mb', '0');
+    let mbFile = 0;
+    (items || []).forEach(([, v]) => { if (v instanceof Blob) mbFile += v.size / 1048576; });
+    if (mbFile) sessionStorage.setItem('fr_data_mb', String(Number(sessionStorage.getItem('fr_data_mb') || 0) + mbFile));
+    if (p.startsWith('/input') || p === '/sesi/hapus') sessionStorage.removeItem('fr_model_siap');   // data berubah: model dilatih ulang
+  }
+
   async function buka(method, path, items, catat = true) {
     if (!siap) return;
-    mulaiMuat();
+    mulaiMuat(method, path, items);
     try {
       const res = await mintaIkuti(method, path, items, {}, null);
+      catatData(method, path, items, res);
       const tipe = header(res, 'Content-Type') || '';
       if (tipe.includes('text/html')) {
         tampilkan(new TextDecoder().decode(res.body), res.path);
