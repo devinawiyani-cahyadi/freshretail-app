@@ -604,3 +604,7 @@ button[disabled] .spinner-border { vertical-align: -2px; }
   .sidebar .nav-link { min-width: 0; }
   .nav-text b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 }
+
+/* Riwayat & Tren: tabel Ranking Produk setinggi grafik "Rata-rata Penjualan per Hari" dan bisa di-scroll,
+   jadi kartu grafik tidak melar dan tidak ada ruang kosong di bawah grafik. */
+.card-body.ranking-scroll { max-height: 282px; overflow-y: auto; }

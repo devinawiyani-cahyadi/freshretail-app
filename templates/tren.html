@@ -62,7 +62,7 @@
   <div class="col-lg-6">
     <div class="card h-100">
       <div class="card-header">Ranking Produk{% if data.ranking_total > data.ranking|length %} <span class="text-muted small">({{ data.ranking|length }} teratas dari {{ data.ranking_total|num }} produk)</span>{% endif %}</div>
-      <div class="card-body table-responsive">
+      <div class="card-body table-responsive scroll-table ranking-scroll">
         <table class="table table-sm table-nowrap mb-0">
           <thead><tr><th>#</th><th>Produk</th><th class="text-end">Unit Terjual</th><th class="text-end">Omzet (Rp)</th></tr></thead>
           <tbody>{% for r in data.ranking %}
