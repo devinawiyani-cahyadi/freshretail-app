@@ -15,6 +15,7 @@
   <script src="{{ url_for('static', filename='vendor/chart.umd.min.js') }}"></script>  <!-- Chart.js 4.4.1 disimpan lokal (tidak bergantung CDN) -->
 </head>
 <body>
+<canvas id="latar-garis" aria-hidden="true"></canvas>
 {% set ep = request.endpoint %}
 <div class="app-shell">
   <aside class="sidebar">
@@ -344,6 +345,66 @@ document.querySelectorAll('.app-flash[data-auto-tutup]').forEach(function (el) {
   el.addEventListener('focusin', jeda); el.addEventListener('focusout', jalan);
   requestAnimationFrame(function () { requestAnimationFrame(jalan); });
 });
+</script>
+<script>
+// Latar garis abstrak: garis bergelombang yang bergerak pelan dan melengkung menjauhi kursor (efek hover).
+(function () {
+  var c = document.getElementById('latar-garis'); if (!c || !c.getContext) return;
+  var ctx = c.getContext('2d');
+  var diam = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var W = 0, H = 0, mx = -1e4, my = -1e4, tx = -1e4, ty = -1e4, kuat = 0, targetKuat = 0, terakhir = 0, jalan = false;
+  var JARAK = 26, LANGKAH = 14, R = 190;
+  function ukur() {
+    var dpr = Math.min(1.5, window.devicePixelRatio || 1);
+    W = innerWidth; H = innerHeight;
+    c.width = Math.round(W * dpr); c.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (diam) gambar(0);
+  }
+  function gambar(t) {
+    ctx.clearRect(0, 0, W, H);
+    mx += (tx - mx) * 0.12; my += (ty - my) * 0.12;
+    if (Math.abs(tx - mx) > 4000) { mx = tx; my = ty; }
+    kuat += (targetKuat - kuat) * 0.06;
+    var warna = 'rgba(92,225,219,0.13)';
+    if (kuat > 0.01) {
+      var g = ctx.createRadialGradient(mx, my, 0, mx, my, R * 1.7);
+      g.addColorStop(0, 'rgba(198,244,50,' + (0.6 * kuat + 0.13 * (1 - kuat)).toFixed(3) + ')');
+      g.addColorStop(0.55, 'rgba(92,225,219,' + (0.26 * kuat + 0.13 * (1 - kuat)).toFixed(3) + ')');
+      g.addColorStop(1, 'rgba(92,225,219,0.13)');
+      warna = g;
+    }
+    ctx.strokeStyle = warna; ctx.lineWidth = 1.15;
+    var n = Math.ceil(H / JARAK) + 3, s2 = 2 * R * R * 0.45;
+    for (var i = -2; i < n; i++) {
+      var y0 = i * JARAK;
+      ctx.beginPath();
+      for (var x = -LANGKAH; x <= W + LANGKAH; x += LANGKAH) {
+        var y = y0 + Math.sin(x * 0.0042 + i * 0.37 + t * 0.00022) * 15
+                   + Math.sin(x * 0.0115 - i * 0.21 - t * 0.00037) * 6;
+        if (kuat > 0.01) {
+          var dx = x - mx, dy = y - my, d2 = dx * dx + dy * dy;
+          if (d2 < R * R * 3) y += Math.tanh(dy / 28) * Math.exp(-d2 / s2) * kuat * 42;   // tanh: melengkung mulus, tanpa patahan
+        }
+        if (x === -LANGKAH) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+  }
+  function loop(t) {
+    if (!jalan) return;
+    if (t - terakhir >= 32) { terakhir = t; gambar(t); }   // ~30 fps, cukup halus dan hemat baterai
+    requestAnimationFrame(loop);
+  }
+  function mulai() { if (diam || jalan || document.hidden) return; jalan = true; requestAnimationFrame(loop); }
+  function berhenti() { jalan = false; }
+  addEventListener('resize', ukur);
+  addEventListener('pointermove', function (e) { tx = e.clientX; ty = e.clientY; targetKuat = 1; if (diam) gambar(0); }, { passive: true });
+  document.documentElement.addEventListener('pointerleave', function () { targetKuat = 0; });
+  addEventListener('blur', function () { targetKuat = 0; });
+  document.addEventListener('visibilitychange', function () { document.hidden ? berhenti() : mulai(); });
+  ukur(); if (diam) gambar(0); else mulai();
+})();
 </script>
 </body>
 </html>

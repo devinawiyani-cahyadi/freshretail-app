@@ -625,3 +625,10 @@ button[disabled] .spinner-border { vertical-align: -2px; }
 @keyframes flashMasuk { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
 .app-flash.show { animation: flashMasuk .25s ease-out; }
 @media (prefers-reduced-motion: reduce) { .app-flash.show { animation: none; } .app-flash .flash-waktu { display: none; } }
+
+/* Latar garis abstrak (canvas di belakang semua isi halaman). */
+#latar-garis { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+.app-shell { position: relative; z-index: 1; }
+@media print { #latar-garis { display: none; } }
+/* Kartu sedikit tembus pandang + blur, jadi garis latar terlihat samar di belakangnya tanpa mengganggu teks. */
+.card { background: linear-gradient(150deg, rgba(18,32,51,.86), rgba(13,25,41,.88)); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
