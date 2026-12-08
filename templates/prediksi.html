@@ -1,7 +1,8 @@
 {% extends "base.html" %}
 {% block title %}Prediksi & Rekomendasi Stok{% endblock %}
 {% block content %}
-<h4 class="mb-3 page-title">Prediksi Penjualan &amp; Rekomendasi Stok</h4>
+<div class="page-head"><h4 class="page-title">Prediksi Penjualan &amp; Rekomendasi Stok</h4>
+<p class="page-sub">Pilih produk dan tanggal. Aplikasi memprediksi penjualan dan menghitung berapa stok yang perlu dipesan.</p></div>
 
 <div class="card mb-4">
   <div class="card-body">
@@ -67,7 +68,7 @@
   </div>
   <div class="col-lg-8">
     <div class="card h-100">
-      <div class="card-header">Rincian Perhitungan</div>
+      <div class="card-header"><i class="bi bi-calculator"></i> Rincian Perhitungan</div>
       <div class="card-body">
         <table class="table table-sm mb-0">
           <tr><td>Prediksi penjualan pada {{ r.target_date|tgl }}</td><td class="text-end fw-bold text-nowrap">{{ r.pred_on_target|num(1) }} unit</td></tr>
@@ -88,14 +89,14 @@
 </div>
 
 <div class="card mb-4">
-  <div class="card-header">Histori &amp; Hasil Prediksi — {{ result.product }}</div>
+  <div class="card-header"><i class="bi bi-graph-up-arrow"></i> Histori &amp; Hasil Prediksi — {{ result.product }}</div>
   <div class="card-body"><div class="chart-box"><canvas id="chartPred"></canvas></div></div>
 </div>
 
 <div class="row g-3">
   <div class="col-lg-5">
     <div class="card h-100">
-      <div class="card-header">Prediksi Harian Periode Rekomendasi</div>
+      <div class="card-header"><i class="bi bi-calendar-week"></i> Prediksi Harian Periode Rekomendasi</div>
       <div class="card-body scroll-table">
         <table class="table table-sm mb-0">
           <thead><tr><th>Tanggal</th><th class="text-end">Prediksi (unit)</th></tr></thead>
@@ -109,7 +110,7 @@
   </div>
   <div class="col-lg-7">
     <div class="card h-100">
-      <div class="card-header">Evaluasi Model Machine Learning</div>
+      <div class="card-header"><i class="bi bi-bullseye"></i> Evaluasi Model Machine Learning</div>
       <div class="card-body">
         <div class="row text-center g-2 mb-3">
           <div class="col-6 col-sm-3"><div class="small text-muted">Akurasi</div><div class="fw-bold fs-5">{{ (m.accuracy|num(1) ~ '%') if m.accuracy is not none else '-' }}</div></div>

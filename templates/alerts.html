@@ -2,7 +2,7 @@
 {% block title %}Alert{% endblock %}
 {% block content %}
 <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
-  <h4 class="mb-0 page-title">Alert &amp; Notifikasi</h4>
+  <div><h4 class="page-title mb-1">Alert &amp; Notifikasi</h4><p class="page-sub mb-0">Peringatan stok menipis, stok di bawah minimum, dan penjualan yang tidak wajar.</p></div>
   <div class="d-flex gap-2 btn-row">
     <form method="post" action="{{ url_for('alerts_check') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-primary btn-sm"><i class="bi bi-arrow-repeat"></i> Cek Sekarang</button></form>
     <form method="post" action="{{ url_for('alerts_read_all') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-outline-secondary btn-sm"><i class="bi bi-check2-all"></i> Tandai Semua Dibaca</button></form>
@@ -10,11 +10,11 @@
   </div>
 </div>
 
-<div class="alert alert-light small">
-  <i class="bi bi-robot"></i> Sistem memeriksa secara otomatis setiap ada data atau stok baru (dan saat Anda menekan <b>Cek Sekarang</b>) untuk tiga hal:
+<div class="alert alert-light small info-blok">
+  <i class="bi bi-info-circle"></i> <span>Sistem memeriksa secara otomatis setiap ada data atau stok baru (dan saat Anda menekan <b>Cek Sekarang</b>) untuk tiga hal:
   (1) stok diperkirakan habis dalam <i>lead time + 7 hari</i> (diprediksi oleh model ML),
   (2) stok sudah di bawah batas minimum, dan (3) penjualan melonjak atau turun secara tidak wajar.
-  Klik <b>Aktifkan Notif</b> di bagian atas halaman agar notifikasi juga muncul di browser Anda.
+  Klik <b>Aktifkan Notif</b> di bagian atas halaman agar notifikasi juga muncul di browser Anda.</span>
 </div>
 
 {% for a in alerts %}
@@ -33,7 +33,7 @@
     </div>
   </div>
 {% else %}
-  <div class="card p-4 text-center text-muted">Belum ada alert.</div>
+  <div class="card kosong-besar"><i class="bi bi-shield-check"></i><div class="kosong-judul">Belum ada alert</div><div class="kosong-sub">Semua stok dan penjualan terlihat normal. Klik <b>Cek Sekarang</b> untuk memeriksa ulang.</div></div>
 {% endfor %}
 {% endblock %}
 

@@ -1,7 +1,8 @@
 {% extends "base.html" %}
 {% block title %}Riwayat Tren{% endblock %}
 {% block content %}
-<h4 class="mb-3 page-title">Riwayat Tren Penjualan</h4>
+<div class="page-head"><h4 class="page-title">Riwayat Tren Penjualan</h4>
+<p class="page-sub">Lihat pola penjualan per hari, minggu, atau bulan, dan produk mana yang paling laku.</p></div>
 
 <div class="card mb-4">
   <div class="card-body">
@@ -48,20 +49,20 @@
 </div>
 
 <div class="card mb-4">
-  <div class="card-header">Tren Penjualan {{ period|capitalize }} — {{ product or 'Semua produk' }}</div>
+  <div class="card-header"><i class="bi bi-activity"></i> Tren Penjualan {{ period|capitalize }} — {{ product or 'Semua produk' }}</div>
   <div class="card-body"><div class="chart-box"><canvas id="chartTrend"></canvas></div></div>
 </div>
 
 <div class="row g-3">
   <div class="col-lg-6">
     <div class="card h-100">
-      <div class="card-header">Rata-rata Penjualan per Hari</div>
+      <div class="card-header"><i class="bi bi-calendar3"></i> Rata-rata Penjualan per Hari</div>
       <div class="card-body"><div class="chart-box sm"><canvas id="chartDow"></canvas></div></div>
     </div>
   </div>
   <div class="col-lg-6">
     <div class="card h-100">
-      <div class="card-header">Ranking Produk{% if data.ranking_total > data.ranking|length %} <span class="text-muted small">({{ data.ranking|length }} teratas dari {{ data.ranking_total|num }} produk)</span>{% endif %}</div>
+      <div class="card-header"><i class="bi bi-trophy"></i> Ranking Produk{% if data.ranking_total > data.ranking|length %} <span class="text-muted small">({{ data.ranking|length }} teratas dari {{ data.ranking_total|num }} produk)</span>{% endif %}</div>
       <div class="card-body table-responsive scroll-table ranking-scroll">
         <table class="table table-sm table-nowrap mb-0">
           <thead><tr><th>#</th><th>Produk</th><th class="text-end">Unit Terjual</th><th class="text-end">Omzet (Rp)</th></tr></thead>
@@ -75,7 +76,7 @@
 </div>
 
 <div class="card mt-4">
-  <div class="card-header">Tabel Riwayat ({{ period }})</div>
+  <div class="card-header"><i class="bi bi-table"></i> Tabel Riwayat ({{ period }})</div>
   <div class="card-body scroll-table">
     <table class="table table-sm table-hover table-nowrap mb-0">
       <thead class="sticky-top bg-white"><tr><th>Periode</th><th class="text-end">Terjual</th><th class="text-end">Rata-rata bergerak ({{ data.ma_win }})</th></tr></thead>
