@@ -1,0 +1,544 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Laporan Model · StokPintar</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+<link href="../style.css" rel="stylesheet">
+<style>
+  .report h1 { font-size: 1.5rem; margin-bottom: 1rem; }
+  .report h2 { font-size: 1.2rem; margin-top: 1.6rem; padding-bottom: .3rem; border-bottom: 1px solid #e5e7eb; }
+  .report h3 { font-size: 1.05rem; margin-top: 1.4rem; }
+  .report table { width: 100%; font-size: .85rem; margin: .5rem 0 1rem; border-collapse: collapse; }
+  .report th, .report td { border: 1px solid #e5e7eb; padding: .35rem .5rem; vertical-align: top; }
+  .report th { background: #f8fafc; }
+  .report .tbl { overflow-x: auto; }
+  .report img { max-width: 100%; height: auto; border: 1px solid #e5e7eb; border-radius: 8px; margin: .5rem 0; }
+  .report code { color: #be185d; }
+  @media (max-width: 575.98px) { .report table { font-size: .75rem; } }
+</style>
+</head>
+<body>
+<nav class="navbar navbar-dark bg-primary-subtle-dark sticky-top">
+  <div class="container">
+    <a class="navbar-brand fw-bold" href="../#dashboard"><i class="bi bi-box-seam"></i> StokPintar</a>
+    <a class="btn btn-sm btn-light" href="../#prediksi"><i class="bi bi-arrow-left"></i> Kembali ke aplikasi</a>
+  </div>
+</nav>
+<main class="container py-4">
+  <ul class="nav nav-pills mb-3">
+    <li class="nav-item"><a class="nav-link active" href="#training">Laporan Training</a></li>
+    <li class="nav-item"><a class="nav-link" href="#benchmark">Benchmark Model</a></li>
+  </ul>
+  <div class="card mb-4" id="training"><div class="card-body report">
+<h1>Laporan Training Model — StokPintar (versi 2, maksimal)</h1>
+<p>Dilatih: <strong>2026-11-29 23:48</strong><br>
+Dataset: <strong>Online Retail II — UCI Machine Learning Repository (CC BY 4.0)</strong> — <a href="https://archive.ics.uci.edu/dataset/502/online+retail+ii" rel="nofollow">https://archive.ics.uci.edu/dataset/502/online+retail+ii</a><br>
+Data asli toko online (Inggris), 01-12-2009 s/d 09-12-2011 (2 tahun, ±1 juta transaksi).</p>
+<h2>Strategi</h2>
+<ol>
+<li><strong>Pisahkan eceran &amp; grosir.</strong> Baris pesanan ≤ 48 unit = eceran (pola bisa dipelajari) → diprediksi model ML. Pesanan &gt; 48 unit = grosir (mendadak) → cadangan stok; cara perkiraannya dipilih per produk di periode validasi.</li>
+<li><strong>Kandidat model</strong>: LR + RF (scikit-learn, 2 setelan), AutoETS (Nixtla statsforecast), Chronos-Bolt-Small (Amazon, ML pre-trained), dan semua ensemble-nya.</li>
+<li><strong>Seleksi model per produk</strong> dengan backtest bergulir di periode validasi (41 titik asal, prediksi 14 hari).</li>
+<li><strong>Evaluasi jujur</strong> model terpilih di periode uji terpisah (9 titik asal) — periode ini tidak dipakai saat memilih model.</li>
+<li><strong>Model final</strong> dilatih dengan seluruh data; prediksi 60 hari ke depan disimpan untuk website.</li>
+</ol>
+<h2>Hasil di periode uji</h2>
+<markdown-accessiblity-table><table role="table">
+<thead>
+<tr>
+<th>Produk</th>
+<th>Model terpilih</th>
+<th>Eceran: akurasi harian</th>
+<th>Eceran: akurasi 7 hari</th>
+<th>Baseline eceran 7 hari</th>
+<th>Total (eceran + cadangan grosir): akurasi 7 hari</th>
+<th>Baseline total 7 hari</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Tempat Lilin Hati Putih</td>
+<td>Chronos-Bolt</td>
+<td>44.5%</td>
+<td>73.5%</td>
+<td>70.6%</td>
+<td>47.1%</td>
+<td>54.4%</td>
+</tr>
+<tr>
+<td>Tas Jumbo Merah Retrospot</td>
+<td>Chronos-Bolt</td>
+<td>56.2%</td>
+<td>86.8%</td>
+<td>83.6%</td>
+<td>55.5%</td>
+<td>52.3%</td>
+</tr>
+<tr>
+<td>Hiasan Burung Warna-warni</td>
+<td>Chronos-Bolt</td>
+<td>56.8%</td>
+<td>92.8%</td>
+<td>84.2%</td>
+<td>76.6%</td>
+<td>60.3%</td>
+</tr>
+<tr>
+<td>Rak Kue 3 Tingkat</td>
+<td>Ensemble: AutoETS + Chronos-Bolt + Rata-rata 4 minggu</td>
+<td>57.4%</td>
+<td>80.3%</td>
+<td>81.7%</td>
+<td>69.7%</td>
+<td>75.4%</td>
+</tr>
+</tbody>
+</table></markdown-accessiblity-table>
+<p>Akurasi = 1 − total error absolut / total penjualan aktual. Baseline = rata-rata hari yang sama 4 minggu terakhir.</p>
+<h2>Cek overfitting</h2>
+<p>Pemilihan model memberi hukuman pada kandidat LR+RF yang akurasi latihnya &gt; 5 poin di atas akurasi validasi.</p>
+<markdown-accessiblity-table><table role="table">
+<thead>
+<tr>
+<th>Produk</th>
+<th>Model terpilih: validasi → uji</th>
+<th>Komponen LR+RF (leaf)</th>
+<th>LR+RF: akurasi latih → uji</th>
+<th>Selisih</th>
+<th>Status model yang dipakai</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Tempat Lilin Hati Putih</td>
+<td>40.8% → 44.5%</td>
+<td>tidak dipakai</td>
+<td>–</td>
+<td>–</td>
+<td>✅ tidak overfitting (model terpilih tidak memakai LR+RF)</td>
+</tr>
+<tr>
+<td>Tas Jumbo Merah Retrospot</td>
+<td>43.7% → 56.2%</td>
+<td>tidak dipakai</td>
+<td>–</td>
+<td>–</td>
+<td>✅ tidak overfitting (model terpilih tidak memakai LR+RF)</td>
+</tr>
+<tr>
+<td>Hiasan Burung Warna-warni</td>
+<td>41.6% → 56.8%</td>
+<td>tidak dipakai</td>
+<td>–</td>
+<td>–</td>
+<td>✅ tidak overfitting (model terpilih tidak memakai LR+RF)</td>
+</tr>
+<tr>
+<td>Rak Kue 3 Tingkat</td>
+<td>35.6% → 57.4%</td>
+<td>tidak dipakai</td>
+<td>–</td>
+<td>–</td>
+<td>✅ tidak overfitting (model terpilih tidak memakai LR+RF)</td>
+</tr>
+</tbody>
+</table></markdown-accessiblity-table>
+<h2>Perkiraan grosir</h2>
+<p>Cara perkiraan cadangan grosir dipilih per produk di periode validasi, lalu diuji di periode uji.</p>
+<markdown-accessiblity-table><table role="table">
+<thead>
+<tr>
+<th>Produk</th>
+<th>Cara terpilih</th>
+<th>Total 7 hari (cara baru)</th>
+<th>Total 7 hari (cara lama: rata-rata 12 minggu)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Tempat Lilin Hati Putih</td>
+<td>Rata-rata terpangkas 12 minggu</td>
+<td>47.1%</td>
+<td>54.7%</td>
+</tr>
+<tr>
+<td>Tas Jumbo Merah Retrospot</td>
+<td>Rata-rata terpangkas 12 minggu</td>
+<td>55.5%</td>
+<td>52.4%</td>
+</tr>
+<tr>
+<td>Hiasan Burung Warna-warni</td>
+<td>Median mingguan 12 minggu</td>
+<td>76.6%</td>
+<td>64.4%</td>
+</tr>
+<tr>
+<td>Rak Kue 3 Tingkat</td>
+<td>Rata-rata terpangkas 12 minggu</td>
+<td>69.7%</td>
+<td>75.5%</td>
+</tr>
+</tbody>
+</table></markdown-accessiblity-table>
+<h2>Detail per produk</h2>
+<h3>Tempat Lilin Hati Putih</h3>
+<ul>
+<li>Nama asli: <code class="notranslate">WHITE HANGING HEART T-LIGHT HOLDER</code> · porsi eceran 55.3% dari volume</li>
+<li><strong>Model terpilih: Chronos-Bolt</strong></li>
+</ul>
+<markdown-accessiblity-table><table role="table">
+<thead>
+<tr>
+<th>Kandidat (5 teratas di validasi)</th>
+<th>Validasi harian</th>
+<th>Validasi 7 hari</th>
+<th>Uji harian</th>
+<th>Uji 7 hari</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Chronos-Bolt</td>
+<td>40.8%</td>
+<td>67.8%</td>
+<td>44.5%</td>
+<td>73.5%</td>
+</tr>
+<tr>
+<td>Ensemble: Chronos-Bolt + Rata-rata 4 minggu</td>
+<td>38.9%</td>
+<td>67.9%</td>
+<td>45.0%</td>
+<td>73.1%</td>
+</tr>
+<tr>
+<td>Ensemble: AutoETS + Chronos-Bolt + Rata-rata 4 minggu</td>
+<td>38.5%</td>
+<td>66.8%</td>
+<td>46.5%</td>
+<td>75.7%</td>
+</tr>
+<tr>
+<td>Ensemble: LR+RF (leaf 8) + Chronos-Bolt + Rata-rata 4 minggu</td>
+<td>38.6%</td>
+<td>66.6%</td>
+<td>45.8%</td>
+<td>76.1%</td>
+</tr>
+<tr>
+<td>Ensemble: LR+RF (leaf 40) + Chronos-Bolt + Rata-rata 4 minggu</td>
+<td>37.9%</td>
+<td>67.1%</td>
+<td>44.2%</td>
+<td>75.1%</td>
+</tr>
+</tbody>
+</table></markdown-accessiblity-table>
+<ul>
+<li>Eceran (uji): MAE 27.83, RMSE 36.81, R² 0.181</li>
+<li>Total permintaan (uji, eceran + cadangan grosir): akurasi 7 hari 47.1% vs baseline 54.4%</li>
+</ul>
+<p><a target="_blank" rel="noopener noreferrer" href="85123A.png"><img src="85123A.png" alt="Tempat Lilin Hati Putih" style="max-width: 100%;"></a></p>
+<h3>Tas Jumbo Merah Retrospot</h3>
+<ul>
+<li>Nama asli: <code class="notranslate">JUMBO BAG RED RETROSPOT</code> · porsi eceran 33.2% dari volume</li>
+<li><strong>Model terpilih: Chronos-Bolt</strong></li>
+</ul>
+<markdown-accessiblity-table><table role="table">
+<thead>
+<tr>
+<th>Kandidat (5 teratas di validasi)</th>
+<th>Validasi harian</th>
+<th>Validasi 7 hari</th>
+<th>Uji harian</th>
+<th>Uji 7 hari</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Chronos-Bolt</td>
+<td>43.7%</td>
+<td>71.9%</td>
+<td>56.2%</td>
+<td>86.8%</td>
+</tr>
+<tr>
+<td>Ensemble: Chronos-Bolt + Rata-rata 4 minggu</td>
+<td>42.9%</td>
+<td>72.2%</td>
+<td>53.1%</td>
+<td>85.7%</td>
+</tr>
+<tr>
+<td>Ensemble: AutoETS + Chronos-Bolt</td>
+<td>43.6%</td>
+<td>71.3%</td>
+<td>54.9%</td>
+<td>85.7%</td>
+</tr>
+<tr>
+<td>Ensemble: AutoETS + Chronos-Bolt + Rata-rata 4 minggu</td>
+<td>43.1%</td>
+<td>71.6%</td>
+<td>53.8%</td>
+<td>85.2%</td>
+</tr>
+<tr>
+<td>Ensemble: LR+RF (leaf 40) + Chronos-Bolt + Rata-rata 4 minggu</td>
+<td>41.6%</td>
+<td>71.4%</td>
+<td>54.2%</td>
+<td>86.6%</td>
+</tr>
+</tbody>
+</table></markdown-accessiblity-table>
+<ul>
+<li>Eceran (uji): MAE 25.51, RMSE 32.62, R² 0.426</li>
+<li>Total permintaan (uji, eceran + cadangan grosir): akurasi 7 hari 55.5% vs baseline 52.3%</li>
+</ul>
+<p><a target="_blank" rel="noopener noreferrer" href="85099B.png"><img src="85099B.png" alt="Tas Jumbo Merah Retrospot" style="max-width: 100%;"></a></p>
+<h3>Hiasan Burung Warna-warni</h3>
+<ul>
+<li>Nama asli: <code class="notranslate">ASSORTED COLOUR BIRD ORNAMENT</code> · porsi eceran 49.4% dari volume</li>
+<li><strong>Model terpilih: Chronos-Bolt</strong></li>
+</ul>
+<markdown-accessiblity-table><table role="table">
+<thead>
+<tr>
+<th>Kandidat (5 teratas di validasi)</th>
+<th>Validasi harian</th>
+<th>Validasi 7 hari</th>
+<th>Uji harian</th>
+<th>Uji 7 hari</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Chronos-Bolt</td>
+<td>41.6%</td>
+<td>71.4%</td>
+<td>56.8%</td>
+<td>92.8%</td>
+</tr>
+<tr>
+<td>Ensemble: LR+RF (leaf 8) + Chronos-Bolt</td>
+<td>37.2%</td>
+<td>71.0%</td>
+<td>57.0%</td>
+<td>91.0%</td>
+</tr>
+<tr>
+<td>Ensemble: AutoETS + Chronos-Bolt</td>
+<td>39.3%</td>
+<td>68.9%</td>
+<td>57.2%</td>
+<td>90.8%</td>
+</tr>
+<tr>
+<td>Ensemble: Chronos-Bolt + Rata-rata 4 minggu</td>
+<td>39.0%</td>
+<td>68.7%</td>
+<td>59.0%</td>
+<td>89.7%</td>
+</tr>
+<tr>
+<td>Ensemble: LR+RF (leaf 8) + AutoETS + Chronos-Bolt</td>
+<td>37.2%</td>
+<td>69.4%</td>
+<td>57.7%</td>
+<td>93.7%</td>
+</tr>
+</tbody>
+</table></markdown-accessiblity-table>
+<ul>
+<li>Eceran (uji): MAE 34.89, RMSE 45.47, R² 0.349</li>
+<li>Total permintaan (uji, eceran + cadangan grosir): akurasi 7 hari 76.6% vs baseline 60.3%</li>
+</ul>
+<p><a target="_blank" rel="noopener noreferrer" href="84879.png"><img src="84879.png" alt="Hiasan Burung Warna-warni" style="max-width: 100%;"></a></p>
+<h3>Rak Kue 3 Tingkat</h3>
+<ul>
+<li>Nama asli: <code class="notranslate">REGENCY CAKESTAND 3 TIER</code> · porsi eceran 76.6% dari volume</li>
+<li><strong>Model terpilih: Ensemble: AutoETS + Chronos-Bolt + Rata-rata 4 minggu</strong></li>
+</ul>
+<markdown-accessiblity-table><table role="table">
+<thead>
+<tr>
+<th>Kandidat (5 teratas di validasi)</th>
+<th>Validasi harian</th>
+<th>Validasi 7 hari</th>
+<th>Uji harian</th>
+<th>Uji 7 hari</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Ensemble: AutoETS + Chronos-Bolt + Rata-rata 4 minggu</td>
+<td>35.6%</td>
+<td>64.1%</td>
+<td>57.4%</td>
+<td>80.3%</td>
+</tr>
+<tr>
+<td>Ensemble: Chronos-Bolt + Rata-rata 4 minggu</td>
+<td>35.9%</td>
+<td>63.6%</td>
+<td>56.4%</td>
+<td>80.8%</td>
+</tr>
+<tr>
+<td>Ensemble: AutoETS + Chronos-Bolt</td>
+<td>34.3%</td>
+<td>64.3%</td>
+<td>56.9%</td>
+<td>79.3%</td>
+</tr>
+<tr>
+<td>Ensemble: AutoETS + Rata-rata 4 minggu</td>
+<td>35.0%</td>
+<td>63.4%</td>
+<td>57.4%</td>
+<td>80.5%</td>
+</tr>
+<tr>
+<td>Chronos-Bolt</td>
+<td>33.9%</td>
+<td>63.3%</td>
+<td>55.2%</td>
+<td>79.4%</td>
+</tr>
+</tbody>
+</table></markdown-accessiblity-table>
+<ul>
+<li>Eceran (uji): MAE 11.81, RMSE 14.96, R² 0.450</li>
+<li>Total permintaan (uji, eceran + cadangan grosir): akurasi 7 hari 69.7% vs baseline 75.4%</li>
+</ul>
+<p><a target="_blank" rel="noopener noreferrer" href="22423.png"><img src="22423.png" alt="Rak Kue 3 Tingkat" style="max-width: 100%;"></a></p>  </div></div>
+  <div class="card mb-4" id="benchmark"><div class="card-body report">
+<h1>Benchmark Model Forecasting — StokPintar</h1>
+<p>Data: penjualan harian asli 4 produk (UCI Online Retail, Des 2010 – Des 2011).<br>
+Metode: backtest bergulir — 9 titik asal (2011-09-26 s/d 2011-11-21), setiap titik memprediksi 14 hari ke depan hanya dari data sebelum titik itu.</p>
+<markdown-accessiblity-table><table role="table">
+<thead>
+<tr>
+<th>Model</th>
+<th>Sumber</th>
+<th>Akurasi total 7 hari</th>
+<th>Akurasi harian</th>
+<th>MAE harian</th>
+<th>R²</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>LR + RF (awal)</td>
+<td>scikit-learn (model StokPintar)</td>
+<td>65.2%</td>
+<td>30.7%</td>
+<td>75.59</td>
+<td>0.244</td>
+</tr>
+<tr>
+<td>Ensemble (LR + RF (awal) + AutoETS)</td>
+<td>rata-rata 2 model</td>
+<td>65.1%</td>
+<td>31.7%</td>
+<td>74.50</td>
+<td>0.242</td>
+</tr>
+<tr>
+<td>AutoETS</td>
+<td>Nixtla statsforecast (GitHub)</td>
+<td>63.6%</td>
+<td>31.6%</td>
+<td>74.59</td>
+<td>0.223</td>
+</tr>
+<tr>
+<td>Ensemble (LR + RF (awal) + Chronos-Bolt)</td>
+<td>rata-rata 2 model</td>
+<td>63.2%</td>
+<td>34.2%</td>
+<td>71.77</td>
+<td>0.206</td>
+</tr>
+<tr>
+<td>Ensemble (LR + RF (awal) + LightGBM)</td>
+<td>rata-rata 2 model</td>
+<td>62.9%</td>
+<td>29.7%</td>
+<td>76.70</td>
+<td>0.238</td>
+</tr>
+<tr>
+<td>Ensemble (AutoETS + LightGBM)</td>
+<td>rata-rata 2 model</td>
+<td>62.1%</td>
+<td>30.3%</td>
+<td>76.04</td>
+<td>0.236</td>
+</tr>
+<tr>
+<td>Ensemble (AutoETS + Chronos-Bolt)</td>
+<td>rata-rata 2 model</td>
+<td>60.7%</td>
+<td>34.4%</td>
+<td>71.55</td>
+<td>0.181</td>
+</tr>
+<tr>
+<td>Ensemble (LightGBM + Chronos-Bolt)</td>
+<td>rata-rata 2 model</td>
+<td>60.6%</td>
+<td>33.5%</td>
+<td>72.47</td>
+<td>0.210</td>
+</tr>
+<tr>
+<td>Baseline</td>
+<td>rata-rata hari yang sama 4 minggu terakhir</td>
+<td>60.2%</td>
+<td>24.2%</td>
+<td>82.63</td>
+<td>0.052</td>
+</tr>
+<tr>
+<td>LightGBM</td>
+<td>Microsoft LightGBM (GitHub), fitur lag, gaya Kaggle M5</td>
+<td>59.4%</td>
+<td>25.9%</td>
+<td>80.76</td>
+<td>0.172</td>
+</tr>
+<tr>
+<td>Chronos-Bolt</td>
+<td>Amazon Chronos-Bolt-Small, ML pre-trained (GitHub/Hugging Face)</td>
+<td>52.7%</td>
+<td>33.8%</td>
+<td>72.22</td>
+<td>0.101</td>
+</tr>
+</tbody>
+</table></markdown-accessiblity-table>
+<p>Akurasi = 1 − total error absolut / total penjualan aktual. Akurasi total 7 hari = ketepatan jumlah penjualan seminggu (dipakai untuk rekomendasi stok).</p>
+<h2>Kesimpulan</h2>
+<ul>
+<li>Semua model ML mengalahkan baseline pada akurasi harian, tetapi selisih antar model kecil (MAE 71,6 – 80,8).</li>
+<li>Untuk rekomendasi stok (akurasi total 7 hari), model awal <strong>LR + RF</strong> dan <strong>ensemble LR + RF + AutoETS</strong> adalah yang terbaik (±65%).</li>
+<li>Chronos-Bolt (ML pre-trained) paling baik untuk prediksi per hari, tetapi cenderung memprediksi terlalu rendah untuk total mingguan pada data yang banyak lonjakan.</li>
+<li>LightGBM kurang optimal karena data hanya 4 produk × ±1 tahun; model ini biasanya unggul pada data ribuan produk.</li>
+<li>Faktor pembatas utama adalah sifat data (pesanan grosir besar yang mendadak), bukan pilihan algoritma.</li>
+</ul>  </div></div>
+</main>
+<script>
+  // bungkus tabel supaya bisa digeser di HP
+  document.querySelectorAll('.report table').forEach(t => { const w = document.createElement('div'); w.className = 'tbl'; t.parentNode.insertBefore(w, t); w.appendChild(t); });
+  document.querySelectorAll('.nav-pills .nav-link').forEach(a => a.addEventListener('click', () => {
+    document.querySelectorAll('.nav-pills .nav-link').forEach(x => x.classList.toggle('active', x === a));
+  }));
+</script>
+</body>
+</html>

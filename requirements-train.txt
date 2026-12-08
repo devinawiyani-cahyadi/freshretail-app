@@ -1,0 +1,9 @@
+# Untuk menjalankan pipeline model (folder pipeline_model): pembersihan data, training, SHAP, simulasi stok
+-r requirements.txt
+xgboost>=2.0
+catboost>=1.2
+lightgbm>=4.0
+shap>=0.44
+matplotlib>=3.8
+pyarrow>=14
+scipy>=1.11

@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FreshRetail</title>
+<link rel="icon" href="data:,">
+<!-- Versi GitHub Pages: app.py dijalankan di browser pengunjung (Pyodide), tanpa server. Lihat pages/. -->
+<style>
+  html, body { margin: 0; height: 100%; background: #0b1423; color: #e6edf7; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+  #layar { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 10; background: #0b1423; }
+  .kotak { width: min(420px, 88vw); text-align: center; }
+  .logo { font-size: 28px; font-weight: 800; letter-spacing: -.5px; margin-bottom: 6px; }
+  .logo span { color: #c6f432; }
+  .sub { color: #8fa3bf; font-size: 14px; margin-bottom: 26px; }
+  .bar { height: 8px; border-radius: 99px; background: #1b2a41; overflow: hidden; }
+  .isi { height: 100%; width: 0; background: linear-gradient(90deg, #2dd4bf, #c6f432); transition: width .4s; }
+  #teks { margin-top: 12px; font-size: 13px; color: #8fa3bf; min-height: 18px; }
+  .catatan { margin-top: 22px; font-size: 12px; color: #61748f; line-height: 1.5; }
+  .err { color: #ff8a8a; }
+  button.ulang { margin-top: 16px; background: #c6f432; color: #0b1423; border: 0; border-radius: 8px; padding: 9px 18px; font-weight: 700; cursor: pointer; }
+  #bingkai { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; display: none; background: #0b1423; }
+  #muat { position: fixed; top: 0; left: 0; height: 3px; width: 0; background: #c6f432; z-index: 20; transition: width .3s; display: none; }
+</style>
+</head>
+<body>
+<div id="layar">
+  <div class="kotak">
+    <div class="logo">fresh<span>retail</span></div>
+    <div class="sub">Prediksi stok &amp; penjualan</div>
+    <div class="bar"><div class="isi" id="isi"></div></div>
+    <div id="teks">Menyiapkan…</div>
+    <div class="catatan">Pembukaan pertama butuh sekitar 30–60 detik karena aplikasi dimuat langsung di browser kamu.<br>
+      Data yang kamu upload hanya tersimpan di browser ini dan hilang saat tab ditutup.</div>
+  </div>
+</div>
+<div id="muat"></div>
+<iframe id="bingkai" title="FreshRetail"></iframe>
+<script>
+(function () {
+  const PREFIX = location.pathname.replace(/[^/]*$/, '').replace(/\/$/, '');   // mis. "/FreshRetail"
+  const BASE = location.origin + PREFIX + '/';
+  const frame = document.getElementById('bingkai');
+  const layar = document.getElementById('layar');
+  const muat = document.getElementById('muat');
+  const worker = new Worker(BASE + 'pages/worker.js');
+  const tunggu = new Map();
+  let nomor = 0;
+  let siap = false;
+
+  function tampilProgres(text, pct) {
+    document.getElementById('teks').textContent = text;
+    document.getElementById('isi').style.width = pct + '%';
+  }
+  function tampilError(text) {
+    layar.style.display = 'flex';
+    document.getElementById('teks').innerHTML = '<span class="err">Gagal memuat aplikasi: ' +
+      String(text).replace(/</g, '&lt;') + '</span><br><button class="ulang" onclick="location.reload()">Coba lagi</button>';
+  }
+
+  worker.onmessage = (e) => {
+    const m = e.data;
+    if (m.type === 'progress') tampilProgres(m.text, m.pct);
+    else if (m.type === 'error') tampilError(m.text);
+    else if (m.type === 'ready') { siap = true; tampilProgres('Siap', 100); buka('GET', jalurDariHash(), null, false); }
+    else if (m.type === 'res') { const f = tunggu.get(m.id); tunggu.delete(m.id); if (f) f(m); }
+  };
+  worker.onerror = (e) => tampilError(e.message || 'worker error');
+  worker.postMessage({ type: 'init', base: BASE, prefix: PREFIX, versi: String(Math.floor(Date.now() / 600000)) });
+
+  function minta(method, path, items, headers, body) {
+    return new Promise((resolve) => {
+      const id = ++nomor;
+      tunggu.set(id, resolve);
+      worker.postMessage({ type: 'req', id, method, path, items, headers, body });
+    });
+  }
+  function header(res, nama) {
+    const h = res.headers.find(([k]) => k.toLowerCase() === nama.toLowerCase());
+    return h ? h[1] : null;
+  }
+  // Ubah URL apa pun (absolut / relatif / dengan prefix) menjadi jalur aplikasi, mis. "/prediksi?product=A".
+  function jalurApp(u) {
+    let x;
+    try { x = new URL(u, BASE); } catch (e) { return null; }
+    if (x.origin !== location.origin) return null;
+    let p = x.pathname;
+    if (PREFIX && (p === PREFIX || p.startsWith(PREFIX + '/'))) p = p.slice(PREFIX.length);
+    if (p === '/index.html') p = '/';
+    return (p || '/') + x.search;
+  }
+  function jalurDariHash() {
+    const h = decodeURIComponent(location.hash.slice(1));
+    return h.startsWith('/') ? h : '/';
+  }
+  // Ikuti redirect seperti browser (POST -> GET).
+  async function mintaIkuti(method, path, items, headers, body) {
+    let res = await minta(method, path, items, headers, body);
+    for (let i = 0; i < 10 && res.status >= 300 && res.status < 400 && header(res, 'Location'); i++) {
+      path = jalurApp(header(res, 'Location'));
+      res = await minta('GET', path, null, {}, null);
+    }
+    res.path = path;
+    return res;
+  }
+
+  let timerMuat = null;
+  function mulaiMuat() {
+    clearTimeout(timerMuat);
+    muat.style.display = 'block'; muat.style.width = '15%';
+    timerMuat = setTimeout(() => { muat.style.width = '70%'; }, 400);
+  }
+  function selesaiMuat() {
+    clearTimeout(timerMuat);
+    muat.style.width = '100%';
+    setTimeout(() => { muat.style.display = 'none'; muat.style.width = '0'; }, 250);
+  }
+
+  async function buka(method, path, items, catat = true) {
+    if (!siap) return;
+    mulaiMuat();
+    try {
+      const res = await mintaIkuti(method, path, items, {}, null);
+      const tipe = header(res, 'Content-Type') || '';
+      if (tipe.includes('text/html')) {
+        tampilkan(new TextDecoder().decode(res.body), res.path);
+        const hash = '#' + res.path;
+        if (catat && location.hash !== hash) history.pushState(null, '', hash);
+        else history.replaceState(null, '', hash);
+      } else {
+        unduh(res, tipe);
+      }
+    } finally {
+      selesaiMuat();
+    }
+  }
+  function unduh(res, tipe) {
+    const cd = header(res, 'Content-Disposition') || '';
+    const m = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(cd);
+    const nama = m ? decodeURIComponent(m[1]) : (res.path.split('?')[0].split('/').pop() || 'unduhan');
+    const url = URL.createObjectURL(new Blob([res.body], { type: tipe || 'application/octet-stream' }));
+    const a = document.createElement('a');
+    a.href = url; a.download = nama; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+  }
+
+  // Jembatan untuk halaman di dalam iframe: fetch, sendBeacon, klik link, dan kirim form diteruskan ke Python.
+  window.__JEMBATAN = {
+    jalurApp,
+    buka: (m, p, items) => buka(m, p, items),
+    async fetch(input, init) {
+      init = init || {};
+      const url = (typeof input === 'string' || input instanceof URL) ? String(input) : input.url;
+      const path = jalurApp(url);
+      if (path === null || path.startsWith('/static/')) return window.fetch(input, init);
+      const method = (init.method || (input.method) || 'GET').toUpperCase();
+      const headers = {};
+      new Headers(init.headers || {}).forEach((v, k) => { headers[k] = v; });
+      let items = null, body = null;
+      const b = init.body;
+      if (b instanceof FormData) items = Array.from(b.entries());
+      else if (b instanceof URLSearchParams) { body = b.toString(); headers['content-type'] = headers['content-type'] || 'application/x-www-form-urlencoded'; }
+      else if (b instanceof Blob) body = b;
+      else if (b != null) body = String(b);
+      const res = await mintaIkuti(method, path, items, headers, body);
+      return new Response(res.status === 204 || res.status === 304 ? null : res.body, { status: res.status, headers: res.headers });
+    },
+    kirimForm(form, submitter) {
+      const method = ((submitter && submitter.getAttribute('formmethod')) || form.getAttribute('method') || 'GET').toUpperCase();
+      const aksi = (submitter && submitter.getAttribute('formaction')) || form.getAttribute('action');
+      let path = aksi ? jalurApp(aksi) : jalurSekarang;
+      if (path === null) { form.target = '_blank'; HTMLFormElement.prototype.submit.call(form); return; }
+      let fd;
+      try { fd = new FormData(form, submitter || undefined); } catch (e) { fd = new FormData(form); }
+      if (method === 'GET') {
+        const qs = new URLSearchParams(Array.from(fd.entries()).filter(([, v]) => typeof v === 'string')).toString();
+        buka('GET', path.split('?')[0] + (qs ? '?' + qs : ''), null);
+      } else {
+        buka('POST', path, Array.from(fd.entries()));
+      }
+    },
+  };
+
+  let jalurSekarang = '/';
+  function jembatan(search) {
+    const J = parent.__JEMBATAN;
+    window.__PY_LOC = { search: search };
+    window.fetch = (input, init) => J.fetch(input, init);
+    navigator.sendBeacon = (url, data) => { J.fetch(url, { method: 'POST', body: data }).catch(() => {}); return true; };
+    HTMLFormElement.prototype.submit = function () { J.kirimForm(this, null); };
+    window.addEventListener('submit', (e) => {
+      if (e.defaultPrevented) return;
+      e.preventDefault();
+      J.kirimForm(e.target, e.submitter);
+    });
+    window.addEventListener('click', (e) => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const a = e.target.closest && e.target.closest('a[href]');
+      if (!a) return;
+      const href = a.getAttribute('href');
+      if (!href || href.startsWith('#') || href.startsWith('javascript:') || href.startsWith('mailto:')) return;
+      if (a.hasAttribute('download')) return;
+      const p = J.jalurApp(a.href);
+      if (p === null || p.startsWith('/static/')) { a.target = '_blank'; return; }
+      e.preventDefault();
+      J.buka('GET', p, null);
+    });
+  }
+
+  function tampilkan(html, path) {
+    jalurSekarang = path;
+    const q = path.indexOf('?');
+    const search = q >= 0 ? path.slice(q) : '';
+    const skrip = '<script>(' + jembatan.toString() + ')(' + JSON.stringify(search) + ');<\/script>';
+    html = html.replace(/\blocation\.search\b/g, '__PY_LOC.search');
+    html = /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, (m) => m + skrip) : skrip + html;
+    frame.onload = () => {
+      try { document.title = frame.contentDocument.title || 'FreshRetail'; } catch (e) {}
+      frame.style.display = 'block';
+      layar.style.display = 'none';
+    };
+    frame.srcdoc = html;
+  }
+
+  window.addEventListener('popstate', () => { if (siap) buka('GET', jalurDariHash(), null, false); });
+})();
+</script>
+</body>
+</html>

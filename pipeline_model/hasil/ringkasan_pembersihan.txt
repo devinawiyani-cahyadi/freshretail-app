@@ -1,0 +1,10 @@
+Baris awal: 4,850,000
+Duplikat (toko, produk, tanggal) dihapus: 0
+Baris bernilai negatif dihapus: 0
+Baris kosong pada penjualan/stockout/diskon dihapus: 0
+Nilai cuaca kosong diisi rata-rata kota-hari: 0
+Baris akhir: 4,850,000 = 50,000 seri x 97 hari (2024-03-28 s/d 2024-07-02)
+Toko: 898, produk: 865, kota: 18
+Hari dengan stockout (stock_hour6_22_cnt > 0): 44.0%
+Hari dengan penjualan 0: 4.4%
+Hari promo (activity_flag = 1): 37.5%

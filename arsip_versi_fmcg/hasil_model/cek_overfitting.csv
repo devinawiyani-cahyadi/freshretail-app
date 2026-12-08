@@ -1,0 +1,5 @@
+Model,WAPE latih (%),WAPE uji (%),Selisih (poin),Status
+XGBoost,11.64,15.18,3.54,aman
+CatBoost,14.48,14.9,0.42,aman
+LightGBM,13.2,15.09,1.89,aman
+Ensemble (CatBoost + LightGBM),13.79,14.94,1.15,aman

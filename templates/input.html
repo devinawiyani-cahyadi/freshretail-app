@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% block title %}Input Data{% endblock %}
+{% block content %}
+<h4 class="mb-3 page-title">Input Data Penjualan Sebelumnya</h4>
+
+<datalist id="productList">{% for p in products %}<option value="{{ p }}">{% endfor %}</datalist>
+
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-header"><i class="bi bi-pencil"></i> Input Manual</div>
+      <div class="card-body">
+        <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="row g-2">
+            <div class="col-sm-6"><label class="form-label" for="in-tanggal">Tanggal <span class="wajib" aria-hidden="true">*</span></label>
+              <input type="date" name="date" id="in-tanggal" class="form-control" value="{{ today }}" required></div>
+            <div class="col-sm-6"><label class="form-label" for="in-produk">Produk <span class="wajib" aria-hidden="true">*</span></label>
+              <input name="product" id="in-produk" class="form-control" list="productList" data-cari-produk autocomplete="off" placeholder="mis. YO-016" required></div>
+            <div class="col-sm-6"><label class="form-label" for="in-jumlah">Jumlah Terjual (unit) <span class="wajib" aria-hidden="true">*</span></label>
+              <input type="number" name="quantity" id="in-jumlah" class="form-control" min="0" step="any" required></div>
+            <div class="col-sm-6"><label class="form-label" for="in-harga">Harga Satuan (Rp)</label>
+              <input type="number" name="price" id="in-harga" class="form-control" min="0" step="any" placeholder="opsional"></div>
+          </div>
+          <div class="form-check mt-3">
+            <input class="form-check-input" type="checkbox" name="reduce_stock" id="reduce" value="1" checked>
+            <label class="form-check-label small" for="reduce">Kurangi stok produk ini secara otomatis sesuai jumlah terjual</label>
+          </div>
+          <div class="d-flex flex-wrap align-items-center gap-3 mt-3">
+            <button class="btn btn-primary" data-loading="Menyimpan…"><i class="bi bi-save"></i> Simpan Penjualan</button>
+            <span class="small text-muted"><span class="wajib">*</span> wajib diisi</span>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-header"><i class="bi bi-file-earmark-spreadsheet"></i> Upload CSV</div>
+      <div class="card-body">
+        <form method="post" action="{{ url_for('upload_csv') }}" enctype="multipart/form-data" onsubmit="var b=this.querySelector('button');b.disabled=true;b.innerHTML='Sedang mengunggah &amp; memproses… (file besar bisa memakan waktu lebih dari 1 menit, jangan tutup halaman)'"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <label class="form-label" for="in-file">File CSV <span class="wajib" aria-hidden="true">*</span></label>
+          <input type="file" name="file" id="in-file" accept=".csv,.txt" class="form-control mb-1" required aria-describedby="bantu-file">
+          <div class="form-text mb-2" id="bantu-file">Kolom wajib: <b>tanggal</b> dan <b>jumlah</b>. Opsional: <b>produk</b> dan <b>harga</b>.</div>
+          <label class="form-label" for="in-produk-default">Nama produk <span class="text-muted fw-normal">(opsional)</span></label>
+          <input name="default_product" id="in-produk-default" class="form-control mb-2" placeholder="Diisi jika CSV tidak punya kolom produk">
+          <button class="btn btn-primary"><i class="bi bi-upload"></i> Upload &amp; Impor</button>
+        </form>
+        <p class="small text-muted mt-3 mb-1">Format kolom (dipisahkan koma <code>,</code> atau titik koma <code>;</code>):</p>
+        <pre class="small bg-light p-2 rounded mb-2">tanggal,produk,jumlah,harga
+2025-01-01,YO-016,152,5.25
+2025-01-02,YO-016,147,5.25</pre>
+        <a class="small" href="{{ url_for('static', filename='contoh_format.csv') }}" download><i class="bi bi-download"></i> Unduh contoh CSV</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card mt-4" id="stok">
+  <div class="card-header"><i class="bi bi-boxes"></i> Stok Saat Ini</div>
+  <div class="card-body">
+    <form method="post" action="{{ url_for('update_stock') }}" class="row g-2 align-items-end mb-3"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="col-md-4"><label class="form-label small" for="stok-produk">Produk <span class="wajib" aria-hidden="true">*</span></label>
+        <input name="product" id="stok-produk" class="form-control" list="productList" required></div>
+      <div class="col-md-2"><label class="form-label small" for="stok-sekarang">Stok saat ini <span class="wajib" aria-hidden="true">*</span></label>
+        <input type="number" name="current_stock" id="stok-sekarang" class="form-control" min="0" step="any" required></div>
+      <div class="col-md-2"><label class="form-label small" for="stok-min">Stok minimum (batas aman)</label>
+        <input type="number" name="min_stock" id="stok-min" class="form-control" min="0" step="any" value="0"></div>
+      <div class="col-md-2"><label class="form-label small" for="stok-lead">Lead time / lama pengiriman (hari)</label>
+        <input type="number" name="lead_time" id="stok-lead" class="form-control" min="0" value="3" title="Lama pengiriman dari supplier"></div>
+      <div class="col-md-2"><button class="btn btn-primary w-100" data-loading="Menyimpan…"><i class="bi bi-check2"></i> Simpan Stok</button></div>
+    </form>
+    {% if stocks %}
+    <div class="table-responsive"><table class="table table-sm table-nowrap mb-0">
+      <thead><tr><th>Produk</th><th class="text-end">Stok</th><th class="text-end">Minimum</th><th class="text-end">Lead time</th><th class="d-none d-sm-table-cell">Diperbarui</th></tr></thead>
+      <tbody>{% for s in stocks %}
+        <tr><td>{{ s.product }}</td><td class="text-end">{{ s.current_stock|num }}</td><td class="text-end">{{ s.min_stock|num }}</td>
+            <td class="text-end">{{ s.lead_time }} hari</td><td class="small text-muted d-none d-sm-table-cell">{{ s.updated_at }}</td></tr>
+      {% endfor %}</tbody>
+    </table></div>
+    {% endif %}
+  </div>
+</div>
+
+<div class="card mt-4">
+  <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <span><i class="bi bi-table"></i> Data Penjualan ({{ total|num }} baris, tampil 100 terbaru)</span>
+    {% if total %}
+    <form method="post" action="{{ url_for('clear_sales') }}" onsubmit="return confirm('Hapus SEMUA data (penjualan, stok, alert) dan hasil hitungan model?')"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn btn-sm btn-outline-danger">Hapus Semua</button></form>
+    {% endif %}
+  </div>
+  <div class="card-body scroll-table">
+    <table class="table table-sm table-hover table-nowrap mb-0">
+      <thead class="sticky-top bg-white"><tr><th>Tanggal</th><th>Produk</th><th class="text-end">Jumlah</th><th class="text-end d-none d-sm-table-cell">Harga</th><th class="text-end">Total</th><th></th></tr></thead>
+      <tbody>
+      {% for r in records %}
+        <tr><td>{{ r.date }}</td><td>{{ r.product }}</td><td class="text-end">{{ r.quantity|num }}</td>
+            <td class="text-end d-none d-sm-table-cell">{{ r.price|num if r.price else '–' }}</td><td class="text-end">{{ (r.quantity * r.price)|num if r.price else '–' }}</td>
+            <td class="text-end"><form method="post" action="{{ url_for('delete_sale', sale_id=r.id) }}" onsubmit="return confirm('Hapus baris penjualan {{ r.product }} tanggal {{ r.date }}?')"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="btn btn-sm btn-link text-danger btn-hapus-baris" title="Hapus baris ini" aria-label="Hapus baris {{ r.product }} {{ r.date }}"><i class="bi bi-trash"></i></button></form></td></tr>
+      {% else %}
+        <tr><td colspan="6" class="text-center text-muted">Belum ada data.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

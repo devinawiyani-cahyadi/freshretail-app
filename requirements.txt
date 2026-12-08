@@ -1,0 +1,7 @@
+# Untuk menjalankan aplikasi web (python app.py)
+flask>=3.0,<4
+pandas>=2.1
+numpy>=1.26
+scikit-learn>=1.4
+lightgbm>=4.0       # model global prediksi penjualan (kalau tidak terpasang, otomatis pakai HistGradientBoosting sklearn)
+gunicorn>=22.0

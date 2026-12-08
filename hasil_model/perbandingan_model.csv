@@ -1,0 +1,14 @@
+Model,WAPE (%),WAPE Low sale (%),WAPE High sale (%),WPE (%),MAE,WAPE validasi (%),Sumber,WAPE per hari (%),Akurasi (100 - WAPE) (%)
+Ensemble 0.8 LightGBM + 0.2 CatBoost,27.546,34.805,22.321,-5.926,0.345,28.647,dijalankan di sini,25.7 / 26.2 / 27.2 / 26.2 / 32.1 / 27.1 / 28.3,72.45
+LightGBM,27.618,34.849,22.414,-5.764,0.345,28.693,dijalankan di sini,25.9 / 26.4 / 27.4 / 26.4 / 31.9 / 27.1 / 28.3,72.38
+CatBoost,28.384,35.779,23.052,-6.574,0.356,29.34,dijalankan di sini,26.1 / 26.6 / 27.6 / 26.7 / 33.8 / 28.2 / 29.7,71.62
+XGBoost,28.445,35.577,23.309,-7.288,0.356,29.522,dijalankan di sini,26.3 / 26.8 / 27.9 / 26.8 / 33.6 / 28.3 / 29.5,71.56
+"Paper: TFT + TimesNet (de-censoring, terbaik)",29.02,37.33,23.03,2.6,,,Tabel 3 paper,,70.98
+Paper: TFT + iTransformer (de-censoring),29.26,37.04,23.66,0.6,,,Tabel 3 paper,,70.74
+XGBoost satu model (fitur >= 7 hari),29.431,36.609,24.274,-9.408,0.368,30.348,dijalankan di sini,28.2 / 28.8 / 29.6 / 29.3 / 32.6 / 28.1 / 29.5,70.57
+Paper: DLinear (penjualan mentah),31.56,39.78,25.68,-4.9,,,Tabel 3 paper,,68.44
+Paper: TFT (penjualan mentah),31.75,37.04,27.95,-7.4,,,Tabel 3 paper,,68.25
+SSA (kode resmi paper),31.97,38.327,27.398,-10.5,0.398,33.225,dijalankan di sini,31.1 / 32.2 / 30.9 / 31.2 / 33.4 / 31.6 / 33.4,68.03
+Paper: SSA (penjualan mentah),31.97,38.33,27.4,-10.5,,,Tabel 3 paper,,68.03
+Rata-rata 28 hari,35.574,41.875,31.061,-10.353,0.445,36.372,dijalankan di sini,32.9 / 33.8 / 33.1 / 35.4 / 41.0 / 35.3 / 37.5,64.43
+Seasonal Naive,38.952,49.525,31.349,-0.994,0.483,39.804,dijalankan di sini,38.1 / 38.6 / 41.4 / 38.5 / 36.6 / 38.9 / 40.7,61.05

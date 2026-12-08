@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#080e1a">
+  <title>{% block title %}Dashboard{% endblock %} · FreshRetail</title>
+  <meta name="description" content="FreshRetail — dashboard penjualan, forecasting machine learning, dan rekomendasi stok produk segar.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="{{ url_for('static', filename='style.css') }}?v=notif4" rel="stylesheet">
+  <script src="{{ url_for('static', filename='vendor/chart.umd.min.js') }}"></script>  <!-- Chart.js 4.4.1 disimpan lokal (tidak bergantung CDN) -->
+</head>
+<body>
+{% set ep = request.endpoint %}
+<div class="app-shell">
+  <aside class="sidebar">
+    <a class="brand-lockup" href="{{ url_for('dashboard') }}" aria-label="FreshRetail Dashboard">
+      <div class="brand-symbol" aria-hidden="true"><span></span><span></span><span></span></div>
+      <div>
+        <div class="brand-name">fresh<span>retail</span></div>
+        <div class="brand-sub">INTELLIGENT RETAIL SYSTEM</div>
+      </div>
+    </a>
+
+    <div class="workspace-label">WORKSPACE</div>
+    <nav class="main-nav" aria-label="Menu utama">
+      <a class="nav-link {{ 'active' if ep == 'dashboard' else '' }}" href="{{ url_for('dashboard') }}">
+        <span class="nav-icon"><i class="bi bi-grid-1x2"></i></span>
+        <span class="nav-text"><b>Dashboard</b><small>Ringkasan bisnis dan stok</small></span>
+        <span class="nav-dot"></span>
+      </a>
+      <a class="nav-link {{ 'active' if ep in ['input_data', 'upload_csv'] else '' }}" href="{{ url_for('input_data') }}">
+        <span class="nav-icon"><i class="bi bi-database-add"></i></span>
+        <span class="nav-text"><b>Input Data</b><small>Catat penjualan dan upload CSV</small></span>
+        <span class="nav-dot"></span>
+      </a>
+      <a class="nav-link {{ 'active' if ep == 'predict' else '' }}" href="{{ url_for('predict') }}">
+        <span class="nav-icon"><i class="bi bi-graph-up-arrow"></i></span>
+        <span class="nav-text"><b>Prediksi &amp; Stok</b><small>Forecasting dan rekomendasi restock</small></span>
+        <span class="nav-dot"></span>
+      </a>
+      <a class="nav-link {{ 'active' if ep == 'trend' else '' }}" href="{{ url_for('trend') }}">
+        <span class="nav-icon"><i class="bi bi-activity"></i></span>
+        <span class="nav-text"><b>Riwayat &amp; Tren</b><small>Grafik dan pola penjualan</small></span>
+        <span class="nav-dot"></span>
+      </a>
+    </nav>
+
+    <div class="sidebar-spacer"></div>
+    <div class="system-card">
+      <div class="system-top"><span class="pulse"></span><span>STATUS WORKSPACE</span><strong>AKTIF</strong></div>
+      <div class="system-line"><span>Data</span><b>Per sesi</b></div>
+      <div class="system-line"><span>Forecast</span><b>Model FreshRetail</b></div>
+      <div class="system-line"><span>Dataset</span><b>FreshRetailNet</b></div>
+    </div>
+    <div class="sidebar-foot"><span class="tiny-orb"></span> Ruang kerja privat per sesi<br><span class="foot-muted">FreshRetail · Smart Inventory</span></div>
+  </aside>
+
+  <main class="main-content">
+    <header class="topbar">
+      <div class="breadcrumb"><span>FreshRetail</span><i>/</i><strong>{% if ep == 'dashboard' %}Dashboard{% elif ep == 'input_data' %}Input Data{% elif ep == 'predict' %}Prediksi &amp; Stok{% elif ep == 'trend' %}Riwayat &amp; Tren{% elif ep == 'alerts_page' %}Alert{% else %}Workspace{% endif %}</strong></div>
+      <div class="top-actions">
+        <div class="source-pill"><span class="source-dot"></span><span>WORKSPACE AKTIF</span></div>
+        <button id="btnNotif" class="icon-button" type="button" title="Aktifkan notifikasi browser" aria-label="Aktifkan notifikasi browser"><i class="bi bi-bell"></i></button>
+        <a href="{{ url_for('alerts_page') }}" class="icon-button alert-button position-relative" title="Lihat alert" aria-label="Lihat alert">
+          <i class="bi bi-exclamation-circle"></i>
+          <span id="alertBadge" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger {{ '' if unread_alerts else 'd-none' }}">{{ unread_alerts }}</span>
+        </a>
+        <form method="post" action="{{ url_for('sesi_hapus') }}" class="end-session-form" onsubmit="return confirm('Akhiri sesi dan hapus semua data Anda sekarang?')">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="session-button" title="Akhiri sesi dan hapus data" aria-label="Akhiri sesi dan hapus data"><i class="bi bi-box-arrow-right"></i><span>Akhiri sesi</span></button>
+        </form>
+      </div>
+    </header>
+
+    <div class="workspace-notice">
+      <span class="notice-icon"><i class="bi bi-shield-check"></i></span>
+      <div><strong>Workspace per sesi.</strong> Data penjualan dan stok yang Anda masukkan digunakan untuk analisis serta prediksi pada sesi ini.</div>
+    </div>
+
+    <div class="page-content">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for cat, msg in messages %}
+          <div class="alert alert-{{ cat }} alert-dismissible fade show app-flash" role="alert">{{ msg }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Tutup"></button>
+          </div>
+        {% endfor %}
+      {% endwith %}
+      {% block content %}{% endblock %}
+    </div>
+  </main>
+</div>
+
+<div class="toast-container position-fixed bottom-0 end-0 p-3 notif-stack" id="notifStack">
+  <div class="notif-head d-none" id="notifHead">
+    <span><i class="bi bi-bell-fill"></i> <span id="notifCount">0</span> notifikasi</span>
+    <button type="button" id="notifClearAll"><i class="bi bi-trash3"></i> Hapus semua</button>
+  </div>
+  <div class="notif-list" id="toastBox"></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+// ---------- Notifikasi otomatis (polling alert dari server) ----------
+const seenAlerts = new Set();
+function getSeen() { return seenAlerts; }
+function saveSeen(s) { }
+const levelColor = { danger: 'danger', warning: 'warning', info: 'info' };
+
+function showToast(a) {
+  const el = document.createElement('div');
+  el.className = 'toast border-' + (levelColor[a.level] || 'secondary');
+  el.innerHTML = `<div class="toast-header"><i class="bi bi-bell-fill text-${levelColor[a.level] || 'secondary'} me-2"></i>
+      <strong class="me-auto"></strong><small>${a.created_at}</small>
+      <button type="button" class="btn-close" data-bs-dismiss="toast"></button></div>
+      <div class="toast-body"></div>`;
+  el.querySelector('strong').textContent = a.title;
+  el.querySelector('.toast-body').textContent = a.message;
+  const box = document.getElementById('toastBox');
+  box.insertBefore(el, box.firstChild);                    // notifikasi terbaru di paling atas
+  el.addEventListener('hidden.bs.toast', () => { el.remove(); updateNotifHead(); });
+  new bootstrap.Toast(el, { delay: 10000 }).show();
+  updateNotifHead();
+}
+
+// ---------- Daftar notifikasi: bisa di-scroll + tombol "Hapus semua" ----------
+function updateNotifHead() {
+  const n = document.querySelectorAll('#toastBox .toast').length;
+  document.getElementById('notifCount').textContent = n;
+  document.getElementById('notifHead').classList.toggle('d-none', n === 0);
+}
+document.getElementById('notifClearAll').addEventListener('click', async () => {
+  document.querySelectorAll('#toastBox .toast').forEach(t => t.remove());
+  updateNotifHead();
+  // tandai semua alert sudah dibaca (alert tetap tersimpan di halaman Alert)
+  try {
+    await fetch('{{ url_for("alerts_read_all") }}', { method: 'POST', redirect: 'manual',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: 'csrf_token=' + encodeURIComponent(window.CSRF_TOKEN) });
+  } catch (e) { /* offline */ }
+  const badge = document.getElementById('alertBadge');
+  badge.textContent = 0;
+  badge.classList.add('d-none');
+});
+
+async function pollAlerts() {
+  try {
+    const r = await fetch('{{ url_for("api_unread") }}');
+    const d = await r.json();
+    const badge = document.getElementById('alertBadge');
+    badge.textContent = d.count;
+    badge.classList.toggle('d-none', d.count === 0);
+    const seen = getSeen();
+    d.alerts.slice().reverse().forEach(a => {
+      if (seen.has(a.id)) return;
+      seen.add(a.id);
+      showToast(a);
+      if ('Notification' in window && Notification.permission === 'granted') {
+        new Notification(a.title, { body: a.message });
+      }
+    });
+    saveSeen(seen);
+  } catch (e) { /* server mati / offline */ }
+}
+
+function refreshNotifBtn() {
+  const btn = document.getElementById('btnNotif');
+  if (!('Notification' in window)) { btn.title = 'Notifikasi tidak didukung browser'; return; }
+  btn.title = Notification.permission === 'granted' ? 'Notifikasi aktif' : 'Aktifkan notifikasi browser';
+  btn.classList.toggle('is-enabled', Notification.permission === 'granted');
+}
+document.getElementById('btnNotif').addEventListener('click', async () => {
+  if ('Notification' in window) { await Notification.requestPermission(); refreshNotifBtn(); }
+});
+refreshNotifBtn();
+pollAlerts();
+setInterval(pollAlerts, 30000);
+
+// ---------- Grafik responsif ----------
+// Cadangan: kalau Chart.js gagal dimuat, tiap kotak grafik diberi pesan (bukan kotak kosong) dan script lain tetap jalan.
+if (typeof Chart === 'undefined') {
+  window.Chart = function (canvas) {
+    const box = canvas && canvas.parentNode;
+    if (box) box.innerHTML = '<div class="small text-muted p-3">Grafik gagal dimuat. Muat ulang halaman (Ctrl+F5).</div>';
+  };
+  Chart.defaults = { font: {}, plugins: { legend: { labels: {} }, tooltip: {} } };
+  Chart.register = function () {};
+  Chart.getChart = function () { return undefined; };
+}
+const isMobile = window.matchMedia('(max-width: 575.98px)').matches;
+Chart.defaults.font.family = "Manrope, system-ui, sans-serif";
+Chart.defaults.font.size = isMobile ? 10 : 11;
+Chart.defaults.color = '#91a2b8';
+Chart.defaults.borderColor = 'rgba(163,190,221,.12)';
+Chart.defaults.plugins.legend.labels.boxWidth = isMobile ? 10 : 18;
+Chart.defaults.plugins.legend.labels.color = '#9aabc0';
+Chart.defaults.plugins.tooltip.backgroundColor = '#0b1423';
+Chart.defaults.plugins.tooltip.titleColor = '#f3f7fc';
+Chart.defaults.plugins.tooltip.bodyColor = '#d7e1ed';
+Chart.defaults.plugins.tooltip.borderColor = 'rgba(163,190,221,.18)';
+Chart.defaults.plugins.tooltip.borderWidth = 1;
+function xTicks(desktop) {
+  return { maxTicksLimit: isMobile ? 5 : desktop, maxRotation: isMobile ? 0 : 50, autoSkip: true,
+           color: '#71839a', callback: function (v) { const l = this.getLabelForValue(v);
+             return (isMobile && /^\d{4}-\d{2}-\d{2}$/.test(l)) ? l.slice(8, 10) + '/' + l.slice(5, 7) : l; } };
+}
+const fmtID = v => (v === null || v === undefined) ? '-' : Number(v).toLocaleString('id-ID', { maximumFractionDigits: 1 });
+
+// ---------- Tombol zoom grafik (kaca pembesar + / −) ----------
+// Hanya mengubah rentang tanggal yang ditampilkan; angka datanya tidak diubah.
+Chart.register({
+  id: 'tombolZoom',
+  afterInit(chart) {
+    const n = (chart.data.labels || []).length;
+    const box = chart.canvas.parentNode;
+    const bar = document.createElement('div');
+    bar.className = 'chart-zoom';
+    bar.innerHTML =
+      '<button type="button" data-z="kiri" title="Geser ke kiri" aria-label="Geser ke kiri"><i class="bi bi-chevron-left"></i></button>' +
+      '<button type="button" data-z="kanan" title="Geser ke kanan" aria-label="Geser ke kanan"><i class="bi bi-chevron-right"></i></button>' +
+      '<button type="button" data-z="masuk" title="Perbesar (zoom in)" aria-label="Perbesar"><i class="bi bi-zoom-in"></i></button>' +
+      '<button type="button" data-z="keluar" title="Perkecil (zoom out)" aria-label="Perkecil"><i class="bi bi-zoom-out"></i></button>';
+    if (getComputedStyle(box).position === 'static') box.style.position = 'relative';
+    box.appendChild(bar);                                 // tombol ada di dalam area grafik (pojok kanan atas)
+    const pesan = document.createElement('div');
+    pesan.className = 'chart-zoom-msg';
+    box.appendChild(pesan);
+    let pesanTimer;
+    const beriTahu = t => { pesan.textContent = t; pesan.classList.add('show');
+                            clearTimeout(pesanTimer); pesanTimer = setTimeout(() => pesan.classList.remove('show'), 1600); };
+    chart.options.layout.padding = Object.assign({}, chart.options.layout.padding, { top: 42 });  // ruang untuk tombol
+    if (n < 4) {                                          // grafik kosong / sangat pendek: klik tombol hanya memberi tahu
+      bar.addEventListener('click', e => { if (e.target.closest('button')) beriTahu('Belum ada data untuk di-zoom. Upload data dulu di Input Data.'); });
+      return;
+    }
+    const minW = Math.min(n - 1, n <= 10 ? 2 : 6);        // paling dekat: 3 titik (grafik pendek) / 7 titik
+    const st = { lo: 0, hi: n - 1 };
+    const btn = z => bar.querySelector('[data-z=' + z + ']');
+    // simpan data lengkap; saat zoom grafik diberi potongan rentang yang dilihat (data aslinya tidak diubah)
+    const asli = { labels: chart.data.labels.slice(), sets: chart.data.datasets.map(ds => ({ data: ds.data.slice(),
+                   pr: ds.pointRadius === undefined ? 3 : ds.pointRadius })) };
+    // garis tanpa titik: titik dimunculkan otomatis saat zoom cukup dekat (<= 45 hari terlihat)
+    chart.data.datasets.forEach((ds, i) => {
+      if ((ds.type || chart.config.type) === 'line' && asli.sets[i].pr === 0) {
+        ds.pointRadius = () => (st.hi - st.lo + 1 <= 45 ? 2.5 : 0);
+        ds.pointHoverRadius = () => (st.hi - st.lo + 1 <= 45 ? 4 : 3);
+      }
+    });
+    // grafik garis saja: saat di-zoom sumbu-y menyesuaikan rentang yang terlihat supaya perbedaannya jelas;
+    // saat tampilan penuh kembali ke pengaturan asli (mis. mulai dari 0). Grafik batang tetap mulai dari 0.
+    const semuaGaris = chart.data.datasets.every(ds => (ds.type || chart.config.type) === 'line');
+    const yAsli = chart.options.scales.y ? chart.options.scales.y.beginAtZero : undefined;
+    function apply() {
+      const full = st.lo === 0 && st.hi === n - 1;
+      if (semuaGaris && chart.options.scales.y) chart.options.scales.y.beginAtZero = full ? yAsli : false;
+      chart.data.labels = asli.labels.slice(st.lo, st.hi + 1);
+      chart.data.datasets.forEach((ds, i) => { ds.data = asli.sets[i].data.slice(st.lo, st.hi + 1); });
+      btn('masuk').classList.toggle('mentok', st.hi - st.lo <= minW);   // tetap bisa diklik, hanya tampil lebih redup
+      btn('keluar').classList.toggle('mentok', full);
+      btn('kiri').disabled = st.lo === 0;
+      btn('kanan').disabled = st.hi === n - 1;
+      bar.classList.toggle('zoomed', !full);
+      chart.stop();          // hentikan animasi yang masih berjalan agar titik tidak ditarik ke posisi lama
+      chart.update('none');
+    }
+    bar.addEventListener('click', e => {
+      const b = e.target.closest('button');
+      if (!b || b.disabled) return;
+      const w = st.hi - st.lo, z = b.dataset.z;
+      if (z === 'masuk' && w <= minW) { beriTahu('Sudah zoom paling dekat'); return; }
+      if (z === 'keluar' && w === n - 1) { beriTahu('Sudah menampilkan semua data'); return; }
+      if (z === 'masuk' || z === 'keluar') {
+        const nw = z === 'masuk' ? Math.max(minW, Math.round(w * 0.6)) : Math.min(n - 1, Math.round(w / 0.6));
+        const mid = (st.lo + st.hi) / 2;
+        st.lo = Math.max(0, Math.round(mid - nw / 2));
+        st.hi = Math.min(n - 1, st.lo + nw);
+        st.lo = Math.max(0, st.hi - nw);
+      } else {
+        const step = Math.max(1, Math.round(w / 3)) * (z === 'kiri' ? -1 : 1);
+        const d = Math.min(Math.max(step, -st.lo), n - 1 - st.hi);
+        st.lo += d; st.hi += d;
+      }
+      apply();
+    });
+    btn('keluar').classList.add('mentok');
+    btn('kiri').disabled = btn('kanan').disabled = true;
+  }
+});
+</script>
+<script>window.CSRF_TOKEN = '{{ csrf_token() }}';</script>
+<script src="{{ url_for('static', filename='sesi.js') }}"></script>
+<script src="{{ url_for('static', filename='produk.js') }}"></script>
+{% block scripts %}{% endblock %}
+<script>
+// Umpan balik saat form dikirim (HCI: status sistem terlihat, cegah klik dobel):
+// tombol dengan data-loading berubah jadi "sedang diproses" dan tidak bisa diklik dua kali.
+document.addEventListener('submit', function (e) {
+  if (e.defaultPrevented) return;
+  var b = e.submitter || e.target.querySelector('button[data-loading]');
+  if (!b || !b.hasAttribute('data-loading')) return;
+  setTimeout(function () {
+    b.dataset.asli = b.innerHTML;
+    b.disabled = true;
+    b.innerHTML = '<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>' + b.getAttribute('data-loading');
+  }, 0);
+});
+// Kalau kembali ke halaman ini lewat tombol Back, kembalikan tombol ke keadaan semula.
+window.addEventListener('pageshow', function () {
+  document.querySelectorAll('button[data-loading][disabled]').forEach(function (b) {
+    if (b.dataset.asli) { b.innerHTML = b.dataset.asli; b.disabled = false; }
+  });
+});
+</script>
+</body>
+</html>

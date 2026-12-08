@@ -1,0 +1,10 @@
+{
+ "bobot": {
+  "XGBoost": 0.0,
+  "LightGBM": 0.8,
+  "CatBoost": 0.2
+ },
+ "nama_ensemble": "Ensemble 0.8 LightGBM + 0.2 CatBoost",
+ "wape_validasi_ensemble": 28.647385643028834,
+ "n_seri": 50000
+}

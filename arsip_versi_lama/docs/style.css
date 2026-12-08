@@ -1,0 +1,46 @@
+body { background: #f4f6fb; overflow-x: hidden; }
+.bg-primary-subtle-dark { background: linear-gradient(90deg, #1e3a8a, #2563eb); }
+.card { border: none; border-radius: 14px; box-shadow: 0 2px 10px rgba(15, 23, 42, .06); }
+.card-header { background: transparent; border-bottom: 1px solid #eef0f5; font-weight: 600; }
+.stat .label { color: #64748b; font-size: .85rem; }
+.stat .value { font-size: 1.6rem; font-weight: 700; color: #0f172a; overflow-wrap: anywhere; }
+.stat .icon { font-size: 1.8rem; opacity: .25; }
+.rec-big { font-size: 2.6rem; font-weight: 800; color: #1d4ed8; line-height: 1; }
+.table-sm td, .table-sm th { vertical-align: middle; }
+.table-nowrap td, .table-nowrap th { white-space: nowrap; }
+.chart-box { position: relative; height: 320px; }
+.chart-box.sm { height: 240px; }
+.scroll-table { max-height: 420px; overflow: auto; padding-top: 0; }
+.scroll-table thead th { position: sticky; top: 0; z-index: 2; background: #fff; box-shadow: inset 0 -1px 0 #dee2e6; }
+.alert-item { border-left: 4px solid #cbd5e1; }
+.alert-item.danger { border-left-color: #dc3545; }
+.alert-item.warning { border-left-color: #ffc107; }
+.alert-item.info { border-left-color: #0dcaf0; }
+.alert-item.read { opacity: .55; }
+.toast { max-width: calc(100vw - 2rem); }
+.page-title { font-size: 1.5rem; }
+
+/* ---------- Tampilan HP ---------- */
+@media (max-width: 575.98px) {
+  main.container { padding-left: 12px; padding-right: 12px; }
+  .page-title { font-size: 1.2rem; }
+  .card-body { padding: .8rem; }
+  .card-header { padding: .65rem .8rem; font-size: .95rem; }
+  .stat { padding: .75rem !important; }
+  .stat .label { font-size: .75rem; }
+  .stat .value { font-size: 1.2rem; }
+  .stat .icon { display: none; }
+  .stat .small { font-size: .72rem; }
+  .rec-big { font-size: 2.1rem; }
+  .table { font-size: .8rem; }
+  .table > :not(caption) > * > * { padding: .35rem .4rem; }
+  .chart-box { height: 240px; }
+  .chart-box.sm { height: 200px; }
+  .scroll-table { max-height: 360px; padding-top: 0; }
+  .navbar .btn { width: 100%; margin-top: .25rem; }
+  .navbar .d-flex { flex-direction: column; align-items: stretch !important; padding-bottom: .5rem; }
+  .btn-row .btn { font-size: .8rem; }
+  footer { font-size: .72rem; padding-left: 12px; padding-right: 12px; }
+  .toast-container { left: 0; right: 0; padding: .5rem !important; }
+  .toast { width: 100%; }
+}

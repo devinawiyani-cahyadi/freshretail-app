@@ -1,0 +1,9 @@
+venv/
+__pycache__/
+*.pyc
+/data/
+.env
+pipeline_model/hasil/panel_bersih.parquet
+pipeline_model/hasil_model/prediksi_harian_h1.csv
+pipeline_model/hasil_model/fitur_uji_h1.parquet
+pipeline_model/hasil_model/xgb_h1.json

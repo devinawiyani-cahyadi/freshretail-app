@@ -1,0 +1,12 @@
+## FRN 15x30
+baru     WAPE  40.99%  bias  -7.78%
+lama     WAPE  44.35%  bias  -5.94%
+ES       WAPE  41.69%  bias  -9.99%
+combo    WAPE  40.94%  bias  -8.89%
+sNaive   WAPE  47.45%  bias  -8.91%
+## M5 10x30 (2 thn)
+baru     WAPE  79.84%  bias -28.54%
+ES       WAPE  82.89%  bias -26.97%
+combo    WAPE  80.07%  bias -27.76%
+sNaive   WAPE  93.65%  bias -36.01%
+lama     WAPE  87.27%  bias -10.47%

@@ -1,0 +1,34 @@
+{
+ "Model web v2 (global LightGBM)": {
+  "MASE (sejak penjualan pertama)": 1.097327981815246,
+  "MASE (sejak ada harga)": 1.0979871086113577,
+  "WQL (=WAPE)": 0.7615524685333306,
+  "MASE (sejak penjualan pertama) relatif sNaive": 0.8702372896968955,
+  "MASE (sejak ada harga) relatif sNaive": 0.8701593742913212,
+  "WQL (=WAPE) relatif sNaive": 0.8314852173972476
+ },
+ "Model web lama": {
+  "MASE (sejak penjualan pertama)": 1.1385335007307023,
+  "MASE (sejak ada harga)": 1.1393553808402357,
+  "WQL (=WAPE)": 0.8589149719615982,
+  "MASE (sejak penjualan pertama) relatif sNaive": 0.9029153765549579,
+  "MASE (sejak ada harga) relatif sNaive": 0.9029439029946859,
+  "WQL (=WAPE) relatif sNaive": 0.9377884409759263
+ },
+ "Seasonal Naive": {
+  "MASE (sejak penjualan pertama)": 1.2609526100604656,
+  "MASE (sejak ada harga)": 1.2618229959374798,
+  "WQL (=WAPE)": 0.9158941765882217,
+  "MASE (sejak penjualan pertama) relatif sNaive": 1.0,
+  "MASE (sejak ada harga) relatif sNaive": 1.0,
+  "WQL (=WAPE) relatif sNaive": 1.0
+ },
+ "Naive": {
+  "MASE (sejak penjualan pertama)": 1.3992062130767295,
+  "MASE (sejak ada harga)": 1.4001707668191352,
+  "WQL (=WAPE)": 1.024088347806844,
+  "MASE (sejak penjualan pertama) relatif sNaive": 1.1096421879087386,
+  "MASE (sejak ada harga) relatif sNaive": 1.1096411868598646,
+  "WQL (=WAPE) relatif sNaive": 1.1181295546846408
+ }
+}

@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: prediksi-stok
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    # Harus 1 worker: ruang kerja sesi disimpan per proses (di folder sementara) dan dihapus saat sesi berakhir.
+    startCommand: gunicorn app:app --workers 1 --threads 4 --timeout 600 --bind 0.0.0.0:$PORT
+    healthCheckPath: /
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.10
+      - key: SESSION_COOKIE_SECURE
+        value: "1"
+      - key: SECRET_KEY
+        generateValue: true

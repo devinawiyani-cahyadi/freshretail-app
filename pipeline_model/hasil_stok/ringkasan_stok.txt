@@ -1,0 +1,25 @@
+Simulasi pesanan harian produk segar, minggu uji, 50,000 seri, 206,562 seri-hari tanpa stockout
+Margin dasar 30%: kekurangan = 0.3 per unit, sisa (waste) = 0.7 per unit
+sigma Model ML: median 0.289
+sigma Rata-rata 28 hari: median 0.329
+                                      Kebijakan  Fill rate (%)  Hari kekurangan (%)  Waste (% permintaan)  Rata-rata pesanan per seri-hari  Total biaya (relatif)  Perubahan biaya vs A (%)     IK 95% selisih biaya
+        A. Rata-rata 28 hari + safety stock 95%          96.77                10.69                 60.48                             1.95              110666.08                      0.00                         
+             A*. Rata-rata 28 hari + newsvendor          63.67                69.90                  5.33                             0.85               37389.66                    -66.21                         
+                 B. Model ML tanpa safety stock          84.27                52.51                 10.59                             1.17               31009.22                    -71.98                         
+C. Model ML + safety stock 95% (usulan layanan)          97.58                10.78                 51.52                             1.84               94015.45                    -15.05  vs A: -15.6% s/d -14.5%
+        D. Model ML + newsvendor (usulan biaya)          73.14                72.08                  4.52                             0.96               28682.44                    -74.08 vs A*: -23.7% s/d -22.8%
+
+Sensitivitas margin:
+ Margin (%)                                       Kebijakan  Fill rate (%)  Waste (% permintaan)  Total biaya (relatif)  Biaya vs A (%)
+         10         A. Rata-rata 28 hari + safety stock 95%          96.77                 60.48              139925.43            0.00
+         10              A*. Rata-rata 28 hari + newsvendor          39.01                  1.29               18554.99          -86.74
+         10 C. Model ML + safety stock 95% (usulan layanan)          97.58                 51.52              119108.44          -14.88
+         10         D. Model ML + newsvendor (usulan biaya)          52.43                  1.19               14897.83          -89.35
+         30         A. Rata-rata 28 hari + safety stock 95%          96.77                 60.48              110666.08            0.00
+         30              A*. Rata-rata 28 hari + newsvendor          63.67                  5.33               37389.66          -66.21
+         30 C. Model ML + safety stock 95% (usulan layanan)          97.58                 51.52               94015.45          -15.05
+         30         D. Model ML + newsvendor (usulan biaya)          73.14                  4.52               28682.44          -74.08
+         50         A. Rata-rata 28 hari + safety stock 95%          96.77                 60.48               81406.73            0.00
+         50              A*. Rata-rata 28 hari + newsvendor          78.16                 12.16               43445.63          -46.63
+         50 C. Model ML + safety stock 95% (usulan layanan)          97.58                 51.52               68922.47          -15.34
+         50         D. Model ML + newsvendor (usulan biaya)          84.27                 10.59               33637.69          -58.68

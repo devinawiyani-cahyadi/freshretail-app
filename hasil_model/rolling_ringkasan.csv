@@ -1,0 +1,5 @@
+cara,jumlah_seri,hari_dinilai,WAPE per toko-produk per hari (%),WAPE total semua produk per hari (%),selisih total 7 hari (%),"selisih terburuk 1 hari, total (%)"
+Model web: rolling 1 hari ke depan,2000,8334,30.46,5.25,-1.84,-10.6
+Model web: sekali ramal 7 hari,2000,8334,33.94,6.79,0.31,-11.6
+Seasonal Naive,2000,8334,40.58,3.83,-1.63,-8.1
+Rata-rata 28 hari,2000,8334,36.25,11.94,-11.94,-29.5

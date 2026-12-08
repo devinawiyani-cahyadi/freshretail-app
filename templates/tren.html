@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% block title %}Riwayat Tren{% endblock %}
+{% block content %}
+<h4 class="mb-3 page-title">Riwayat Tren Penjualan</h4>
+
+<div class="card mb-4">
+  <div class="card-body">
+    <form class="row g-2 align-items-end">
+      <div class="col-md-3"><label class="form-label small">Produk</label>
+        {% if produk_banyak %}
+        <input name="product" class="form-control" list="daftarProduk" data-cari-produk autocomplete="off"
+               value="{{ product }}" placeholder="Semua produk (ketik untuk mencari)">
+        <datalist id="daftarProduk">{% for p in products %}<option value="{{ p }}">{% endfor %}</datalist>
+        {% else %}
+        <select name="product" class="form-select">
+          <option value="">Semua produk</option>
+          {% for p in products %}<option {{ 'selected' if p == product }}>{{ p }}</option>{% endfor %}
+        </select>
+        {% endif %}</div>
+      <div class="col-md-2"><label class="form-label small">Periode</label>
+        <select name="period" class="form-select">
+          {% for v in ['harian', 'mingguan', 'bulanan'] %}<option value="{{ v }}" {{ 'selected' if v == period }}>{{ v|capitalize }}</option>{% endfor %}
+        </select></div>
+      <div class="col-md-2"><label class="form-label small">Dari</label><input type="date" name="start" value="{{ start }}" class="form-control"></div>
+      <div class="col-md-2"><label class="form-label small">Sampai</label><input type="date" name="end" value="{{ end }}" class="form-control"></div>
+      <div class="col-md-3 d-flex gap-2 btn-row"><button class="btn btn-primary flex-fill"><i class="bi bi-funnel"></i> Tampilkan</button>
+        <a href="{{ url_for('trend') }}" class="btn btn-outline-secondary">Reset</a></div>
+    </form>
+  </div>
+</div>
+
+{% if not data %}
+  <div class="card p-4 text-center text-muted">Tidak ada data untuk filter ini.</div>
+{% else %}
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg-3"><div class="card stat p-3 h-100"><div class="label">Total Terjual</div><div class="value">{{ data.total|num }}</div>
+    <div class="small text-muted">{{ data.first.strftime('%d-%m-%Y') }} – {{ data.last.strftime('%d-%m-%Y') }}</div></div></div>
+  <div class="col-6 col-lg-3"><div class="card stat p-3 h-100"><div class="label">Rata-rata / Hari</div><div class="value">{{ data.avg|num(1) }}</div>
+    <div class="small text-muted">Hari terlaris: {{ data.best_dow }}</div></div></div>
+  <div class="col-6 col-lg-3"><div class="card stat p-3 h-100"><div class="label">Pertumbuhan 30 Hari</div>
+    {% if data.growth is not none %}
+      <div class="value {{ 'text-success' if data.growth >= 0 else 'text-danger' }}">
+        <i class="bi {{ 'bi-arrow-up-right' if data.growth >= 0 else 'bi-arrow-down-right' }}"></i> {{ data.growth|num(1) }}%</div>
+    {% else %}<div class="value">-</div>{% endif %}
+    <div class="small text-muted">vs 30 hari sebelumnya</div></div></div>
+  <div class="col-6 col-lg-3"><div class="card stat p-3 h-100"><div class="label">Penjualan Tertinggi</div><div class="value">{{ data.peak_val|num }}</div>
+    <div class="small text-muted">{{ data.peak_date|tgl }}</div></div></div>
+</div>
+
+<div class="card mb-4">
+  <div class="card-header">Tren Penjualan {{ period|capitalize }} — {{ product or 'Semua produk' }}</div>
+  <div class="card-body"><div class="chart-box"><canvas id="chartTrend"></canvas></div></div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-header">Rata-rata Penjualan per Hari</div>
+      <div class="card-body"><div class="chart-box sm"><canvas id="chartDow"></canvas></div></div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-header">Ranking Produk{% if data.ranking_total > data.ranking|length %} <span class="text-muted small">({{ data.ranking|length }} teratas dari {{ data.ranking_total|num }} produk)</span>{% endif %}</div>
+      <div class="card-body table-responsive">
+        <table class="table table-sm table-nowrap mb-0">
+          <thead><tr><th>#</th><th>Produk</th><th class="text-end">Unit Terjual</th><th class="text-end">Omzet (Rp)</th></tr></thead>
+          <tbody>{% for r in data.ranking %}
+            <tr><td>{{ loop.index }}</td><td>{{ r.product }}</td><td class="text-end">{{ r.qty|num }}</td><td class="text-end">{{ r.revenue|num }}</td></tr>
+          {% endfor %}</tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card mt-4">
+  <div class="card-header">Tabel Riwayat ({{ period }})</div>
+  <div class="card-body scroll-table">
+    <table class="table table-sm table-hover table-nowrap mb-0">
+      <thead class="sticky-top bg-white"><tr><th>Periode</th><th class="text-end">Terjual</th><th class="text-end">Rata-rata bergerak ({{ data.ma_win }})</th></tr></thead>
+      <tbody>{% for r in data.rows %}
+        <tr><td>{{ r.label }}</td><td class="text-end">{{ r.qty|num }}</td><td class="text-end">{{ r.ma|num(1) }}</td></tr>
+      {% endfor %}</tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if data %}
+<script>
+const d = {{ {'labels': data.labels, 'values': data.qty_values, 'ma': data.ma, 'ma_win': data.ma_win,
+              'dow_labels': data.dow_labels, 'dow_values': data.dow_values}|tojson }};
+new Chart(document.getElementById('chartTrend'), {
+  data: { labels: d.labels, datasets: [
+    { type: 'bar', label: 'Unit terjual', data: d.values, backgroundColor: 'rgba(92,225,219,.35)', borderRadius: 3 },
+    { type: 'line', label: 'Rata-rata bergerak (' + d.ma_win + ')', data: d.ma, borderColor: '#c4f36b', pointRadius: 0, borderWidth: 2.5, tension: .3 } ] },
+  options: { maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
+             scales: { x: { ticks: xTicks(14) }, y: { beginAtZero: true } } }
+});
+new Chart(document.getElementById('chartDow'), {
+  type: 'bar',
+  data: { labels: d.dow_labels, datasets: [{ label: 'Rata-rata unit', data: d.dow_values, backgroundColor: '#5ce1db', borderRadius: 4 }] },
+  options: { maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+});
+</script>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,5 @@
+Model,WAPE per produk-hari (%),Akurasi per produk-hari (%),Bias (%),WAPE per toko-hari (%),Akurasi per toko-hari (%),WAPE agregat seluruh produk per hari (%),Akurasi agregat seluruh produk per hari (%),WAPE total periode per toko (%),Akurasi total periode per toko (%)
+Global LightGBM (aplikasi),32.551,67.449,-5.88,10.108,89.892,7.002,92.998,6.057,93.943
+Seasonal Naive 7 hari,42.393,57.607,-6.135,13.825,86.175,11.141,88.859,6.792,93.208
+Rata-rata bergerak 7 hari,34.024,65.976,-4.942,13.358,86.642,11.234,88.766,5.068,94.932
+Rata-rata bergerak 28 hari,36.565,63.435,-6.812,14.115,85.885,11.595,88.405,7.498,92.502

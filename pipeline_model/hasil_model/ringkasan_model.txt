@@ -1,0 +1,17 @@
+=== PERBANDINGAN MODEL, minggu uji 26 Jun - 2 Jul 2024 (metrik resmi paper) ===
+                                        Model  WAPE (%)  WAPE Low sale (%)  WAPE High sale (%)  WPE (%)   MAE  WAPE validasi (%)             Sumber  Akurasi (100 - WAPE) (%)
+         Ensemble 0.8 LightGBM + 0.2 CatBoost    27.546             34.805              22.321   -5.926 0.345             28.647 dijalankan di sini                     72.45
+                                     LightGBM    27.618             34.849              22.414   -5.764 0.345             28.693 dijalankan di sini                     72.38
+                                     CatBoost    28.384             35.779              23.052   -6.574 0.356             29.340 dijalankan di sini                     71.62
+                                      XGBoost    28.445             35.577              23.309   -7.288 0.356             29.522 dijalankan di sini                     71.56
+Paper: TFT + TimesNet (de-censoring, terbaik)    29.020             37.330              23.030    2.600   NaN                NaN      Tabel 3 paper                     70.98
+     Paper: TFT + iTransformer (de-censoring)    29.260             37.040              23.660    0.600   NaN                NaN      Tabel 3 paper                     70.74
+         XGBoost satu model (fitur >= 7 hari)    29.431             36.609              24.274   -9.408 0.368             30.348 dijalankan di sini                     70.57
+            Paper: DLinear (penjualan mentah)    31.560             39.780              25.680   -4.900   NaN                NaN      Tabel 3 paper                     68.44
+                Paper: TFT (penjualan mentah)    31.750             37.040              27.950   -7.400   NaN                NaN      Tabel 3 paper                     68.25
+                       SSA (kode resmi paper)    31.970             38.327              27.398  -10.500 0.398             33.225 dijalankan di sini                     68.03
+                Paper: SSA (penjualan mentah)    31.970             38.330              27.400  -10.500   NaN                NaN      Tabel 3 paper                     68.03
+                            Rata-rata 28 hari    35.574             41.875              31.061  -10.353 0.445             36.372 dijalankan di sini                     64.43
+                               Seasonal Naive    38.952             49.525              31.349   -0.994 0.483             39.804 dijalankan di sini                     61.05
+
+Bobot ensemble dipilih di minggu validasi 19-25 Jun: {'XGBoost': 0.0, 'LightGBM': 0.8, 'CatBoost': 0.2}

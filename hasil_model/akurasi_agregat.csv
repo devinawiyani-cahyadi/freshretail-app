@@ -1,0 +1,21 @@
+Model,Level,WAPE (%),Akurasi (%),Lolos >= 85%
+Ensemble 0.8 LightGBM + 0.2 CatBoost,Harian per toko-produk (metrik resmi),27.55,72.45,tidak
+Ensemble 0.8 LightGBM + 0.2 CatBoost,Total 7 hari per toko-produk,16.69,83.31,tidak
+Ensemble 0.8 LightGBM + 0.2 CatBoost,Harian per toko,10.31,89.69,ya
+Ensemble 0.8 LightGBM + 0.2 CatBoost,Total 7 hari per toko,6.87,93.13,ya
+XGBoost,Harian per toko-produk (metrik resmi),28.45,71.55,tidak
+XGBoost,Total 7 hari per toko-produk,17.88,82.12,tidak
+XGBoost,Harian per toko,10.99,89.01,ya
+XGBoost,Total 7 hari per toko,8.1,91.9,ya
+SSA (kode resmi paper),Harian per toko-produk (metrik resmi),31.97,68.03,tidak
+SSA (kode resmi paper),Total 7 hari per toko-produk,22.93,77.07,tidak
+SSA (kode resmi paper),Harian per toko,12.46,87.54,ya
+SSA (kode resmi paper),Total 7 hari per toko,11.05,88.95,ya
+Rata-rata 28 hari,Harian per toko-produk (metrik resmi),35.57,64.43,tidak
+Rata-rata 28 hari,Total 7 hari per toko-produk,26.6,73.4,tidak
+Rata-rata 28 hari,Harian per toko,14.43,85.57,ya
+Rata-rata 28 hari,Total 7 hari per toko,12.21,87.79,ya
+Seasonal Naive,Harian per toko-produk (metrik resmi),38.95,61.05,tidak
+Seasonal Naive,Total 7 hari per toko-produk,22.71,77.29,tidak
+Seasonal Naive,Harian per toko,10.35,89.65,ya
+Seasonal Naive,Total 7 hari per toko,4.84,95.16,ya

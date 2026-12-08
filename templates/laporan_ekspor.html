@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><title>Laporan FreshRetail</title>
+<style>
+ body{font-family:Arial,Helvetica,sans-serif;margin:32px;color:#222;font-size:13px}
+ h1{font-size:20px;margin:0 0 4px} h2{font-size:15px;margin-top:24px;border-bottom:1px solid #ccc;padding-bottom:4px}
+ table{border-collapse:collapse;width:100%;margin:8px 0} th,td{border:1px solid #bbb;padding:4px 6px;text-align:right} th:first-child,td:first-child{text-align:left}
+ th{background:#f1f3f5} img{max-width:100%;margin:6px 0} .muted{color:#666} .best{background:#e8f5e9} .paper{background:#f6f6f6}
+ @media print{.noprint{display:none} h2{page-break-after:avoid} img{page-break-inside:avoid}}
+</style></head><body>
+<button class="noprint" onclick="window.print()">Cetak / Simpan PDF</button>
+<h1>Laporan FreshRetail: Prediksi Penjualan Produk Segar &amp; Optimasi Stok</h1>
+<div class="muted">Dibuat {{ dibuat }} · Dataset FreshRetailNet-50K (Wang dkk., 2025) · Minggu uji {{ hm.periode }} (cara pengujian sama dengan jurnal)</div>
+
+<h2>1. Perbandingan model kami dengan penelitian sebelumnya (ukuran resmi jurnal)</h2>
+<table><tr><th>Model</th><th>Sumber</th><th>WAPE (%)</th><th>Low sale (produk penjualan rendah)</th><th>High sale (produk penjualan tinggi)</th><th>WPE / bias (%; negatif = terlalu rendah)</th><th>WAPE minggu validasi (%)</th></tr>
+{% for r in hm.perbandingan %}<tr class="{{ 'best' if r['Model'] == hm.terbaik else ('paper' if r['Sumber'] == 'Tabel 3 paper') }}"><td>{{ r['Model']|replace('Paper', 'Jurnal')|replace('paper', 'jurnal')|replace('de-censoring, terbaik', 'stockout dipulihkan, terbaik')|replace('de-censoring', 'stockout dipulihkan') }}</td><td>{{ r['Sumber']|replace('dijalankan di sini', 'dihitung di aplikasi ini')|replace('Tabel 3 paper', 'dikutip dari Tabel 3 jurnal') }}</td><td>{{ '%.2f'|format(r['WAPE (%)']) }}</td><td>{{ '%.2f'|format(r['WAPE Low sale (%)']) }}</td><td>{{ '%.2f'|format(r['WAPE High sale (%)']) }}</td><td>{{ '%+.2f'|format(r['WPE (%)']) }}</td><td>{{ '%.2f'|format(r['WAPE validasi (%)']) if r['WAPE validasi (%)'] != '' else '-' }}</td></tr>{% endfor %}</table>
+<img src="{{ url_for('gambar_model', nama='forecast_vs_actual.png') }}">
+
+{% if hm.agregat %}
+<h3 style="font-size:14px">Akurasi (100 − WAPE) pada tingkat keputusan pemesanan stok (hari stockout dibuang sebelum dijumlahkan)</h3>
+<table><tr><th>Tingkat</th>{% for m in hm.agregat.model %}<th>{{ m }}</th>{% endfor %}</tr>
+{% for lv, nilai in hm.agregat.baris %}<tr><td>{{ lv }}</td>{% for m in hm.agregat.model %}<td>{{ '%.2f'|format(nilai[m]) }}</td>{% endfor %}</tr>{% endfor %}</table>
+{% endif %}
+
+<h2>2. Cek overfitting</h2>
+<table><tr><th>Model</th><th>WAPE latih (%)</th><th>WAPE uji (%)</th><th>Selisih</th><th>Status</th></tr>
+{% for r in hm.overfitting %}<tr><td>{{ r['Model'] }}</td><td>{{ '%.2f'|format(r['WAPE latih (%)']) }}</td><td>{{ '%.2f'|format(r['WAPE uji (%)']) }}</td><td>{{ '%.2f'|format(r['Selisih (poin)']) }}</td><td>{{ r['Status'] }}</td></tr>{% endfor %}</table>
+
+<h2>3. Penjelasan Model (SHAP, model ramalan hari ke-1)</h2>
+<table><tr><th>Fitur</th><th>Rata-rata |SHAP|</th></tr>
+{% for r in hm.shap %}<tr><td>{{ r['fitur'] }}</td><td>{{ '%.4f'|format(r['nilai']) }}</td></tr>{% endfor %}</table>
+<img src="{{ url_for('gambar_model', nama='shap_summary.png') }}" style="max-width:48%"> <img src="{{ url_for('gambar_model', nama='shap_contoh.png') }}" style="max-width:48%">
+
+<h2>4. Simulasi pemesanan harian produk segar</h2>
+<table><tr><th>Kebijakan</th><th>Fill rate (%)</th><th>Hari kekurangan stok (%)</th><th>Barang terbuang (%)</th><th>Total biaya (relatif)</th><th>Selisih biaya vs A (%)</th><th>Interval kepercayaan 95% (selisih biaya)</th></tr>
+{% for r in hm.stok %}<tr class="{{ 'best' if 'usulan' in r['Kebijakan'] }}"><td>{{ r['Kebijakan'] }}</td><td>{{ '%.2f'|format(r['Fill rate (%)']) }}</td><td>{{ '%.1f'|format(r['Hari kekurangan (%)']) }}</td><td>{{ '%.1f'|format(r['Waste (% permintaan)']) }}</td><td>{{ '{:,.0f}'.format(r['Total biaya (relatif)']) }}</td><td>{{ '%+.1f'|format(r['Perubahan biaya vs A (%)']) }}</td><td>{{ r['IK 95% selisih biaya'] }}</td></tr>{% endfor %}</table>
+<img src="{{ url_for('gambar_model', nama='simulasi_stok_contoh.png') }}">
+{% if hm.sensitivitas %}
+<h2>5. Sensitivitas biaya</h2>
+<table><tr><th>Margin (%)</th><th>Kebijakan</th><th>Fill rate / permintaan terlayani (%)</th><th>Barang terbuang (%)</th><th>Total biaya</th><th>Selisih biaya vs A (%)</th></tr>
+{% for r in hm.sensitivitas %}<tr><td>{{ r['Margin (%)']|int }}</td><td>{{ r['Kebijakan'] }}</td><td>{{ '%.2f'|format(r['Fill rate (%)']) }}</td><td>{{ '%.1f'|format(r['Waste (% permintaan)']) }}</td><td>{{ '{:,.0f}'.format(r['Total biaya (relatif)']) }}</td><td>{{ '%+.1f'|format(r['Biaya vs A (%)']) }}</td></tr>{% endfor %}</table>
+{% endif %}
+<p class="muted">Catatan: angka penjualan (sale_amount) FreshRetailNet sudah dinormalisasi oleh penyedia data dan harga tidak tersedia, sehingga biaya simulasi dihitung secara relatif (biaya kekurangan stok = margin, biaya barang sisa/terbuang = 1 − margin per unit). Hari dengan stockout tidak dinilai karena permintaan sebenarnya tidak diketahui (penjualannya terpotong), sama dengan aturan evaluasi di jurnal. Lead time 1 hari dan umur simpan 1 hari adalah asumsi yang disederhanakan.</p>
+</body></html>

@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-1">
+  <h4 class="mb-0 page-title">Dashboard</h4>
+  <span class="text-muted small">Data terakhir: {{ summary.last_date|tgl }}</span>
+</div>
+
+{% if not summary.records %}
+<div class="card p-4 text-center mb-4">
+  <i class="bi bi-database-add display-5 text-primary"></i>
+  <h5 class="mt-2">Belum ada data penjualan</h5>
+  <p class="text-muted">Masukkan data penjualan sebelumnya (input manual atau upload CSV).</p>
+  <div class="d-flex justify-content-center gap-2">
+    <a href="{{ url_for('input_data') }}" class="btn btn-primary">Input Data</a>
+  </div>
+</div>
+{% endif %}
+
+<div class="row g-3 mb-4">
+  {% for label, value, icon in [
+      ('Jumlah Produk', summary.products|num, 'bi-tags'),
+      ('Total Transaksi', summary.records|num, 'bi-receipt'),
+      ('Terjual 30 Hari', summary.qty30|num, 'bi-cart-check'),
+      ('Omzet 30 Hari', summary.rev30|rp_short, 'bi-cash-coin')] %}
+  <div class="col-6 col-lg-3">
+    <div class="card stat p-3 h-100 d-flex flex-row justify-content-between">
+      <div><div class="label">{{ label }}</div><div class="value">{{ value }}</div></div>
+      <i class="bi {{ icon }} icon"></i>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-8">
+    <div class="card h-100">
+      <div class="card-header">Penjualan Harian (90 hari terakhir, semua produk)</div>
+      <div class="card-body"><div class="chart-box"><canvas id="chartDaily"></canvas></div></div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card h-100">
+      <div class="card-header d-flex justify-content-between">Alert Terbaru <a href="{{ url_for('alerts_page') }}" class="small">Lihat semua</a></div>
+      <div class="card-body">
+        {% for a in alerts %}
+          <div class="alert-item {{ a.level }} {{ 'read' if a.is_read }} ps-2 mb-3">
+            <div class="fw-semibold small">{{ a.title }}</div>
+            <div class="small text-muted">{{ a.message }}</div>
+          </div>
+        {% else %}
+          <p class="text-muted small mb-0">Belum ada alert.</p>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+
+{% if tabel.ada_produk and (stock_rows or tabel.q) %}
+<div class="card mt-4">
+  <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <span>Status Stok per Produk <span class="text-muted small">({{ tabel.total|num }} produk{{ ' cocok' if tabel.q }})</span></span>
+    <form method="get" class="d-flex gap-2">
+      <input type="search" name="q" value="{{ tabel.q }}" class="form-control form-control-sm" placeholder="Cari produk">
+      <button class="btn btn-sm btn-outline-primary">Cari</button>
+      {% if tabel.q %}<a href="{{ url_for('dashboard') }}" class="btn btn-sm btn-outline-secondary">Reset</a>{% endif %}
+    </form>
+  </div>
+  {% if tabel.n_halaman > 1 or tabel.total > tabel.per %}
+  <div class="px-3 pt-2 small text-muted">
+    Kritis {{ tabel.status.get('danger', 0)|num }} · Waspada {{ tabel.status.get('warning', 0)|num }} ·
+    Aman {{ tabel.status.get('success', 0)|num }} · Stok belum diatur {{ tabel.status.get('secondary', 0)|num }}.
+    Diurutkan dari yang paling kritis.
+  </div>
+  {% endif %}
+  <div class="card-body table-responsive">
+    <table class="table table-sm table-nowrap mb-0">
+      <thead><tr><th>Produk</th><th class="text-end">Stok</th><th class="text-end d-none d-sm-table-cell">Terjual/Hari</th><th class="text-end">Cukup Untuk</th><th>Status</th><th class="d-none d-sm-table-cell"></th></tr></thead>
+      <tbody>
+      {% for r in stock_rows %}
+        <tr>
+          <td>{{ r.product }}</td>
+          <td class="text-end">{{ r.stock|num }}</td>
+          <td class="text-end d-none d-sm-table-cell">{{ r.avg|num(1) }}</td>
+          <td class="text-end">{{ (r.cover|num(1) ~ ' hari') if r.cover is not none else '-' }}</td>
+          <td><span class="badge text-bg-{{ r.status[0] }}">{{ r.status[1] }}</span></td>
+          <td class="text-end d-none d-sm-table-cell"><a class="btn btn-sm btn-outline-primary" href="{{ url_for('predict') }}?product={{ r.product|urlencode }}">Prediksi</a></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if tabel.n_halaman > 1 %}
+  <div class="card-footer d-flex justify-content-between align-items-center small">
+    <span>Halaman {{ tabel.halaman }} dari {{ tabel.n_halaman|num }}</span>
+    <span class="d-flex gap-2">
+      {% if tabel.halaman > 1 %}<a class="btn btn-sm btn-outline-secondary" href="{{ url_for('dashboard', page=tabel.halaman - 1, q=tabel.q or None) }}">&laquo; Sebelumnya</a>{% endif %}
+      {% if tabel.halaman < tabel.n_halaman %}<a class="btn btn-sm btn-outline-secondary" href="{{ url_for('dashboard', page=tabel.halaman + 1, q=tabel.q or None) }}">Berikutnya &raquo;</a>{% endif %}
+    </span>
+  </div>
+  {% endif %}
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+const c = {{ chart|tojson }};
+new Chart(document.getElementById('chartDaily'), {
+  type: 'line',
+  data: { labels: c.labels, datasets: [{ label: 'Unit terjual', data: c.values, borderColor: '#5ce1db',
+          backgroundColor: 'rgba(92,225,219,.12)', fill: true, tension: .3, pointRadius: 0, borderWidth: 2 }] },
+  options: { maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
+             plugins: { legend: { display: false } }, scales: { x: { ticks: xTicks(10) } } }
+});
+</script>
+{% endblock %}

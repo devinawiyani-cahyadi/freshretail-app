@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Alert{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+  <h4 class="mb-0 page-title">Alert &amp; Notifikasi</h4>
+  <div class="d-flex gap-2 btn-row">
+    <form method="post" action="{{ url_for('alerts_check') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-primary btn-sm"><i class="bi bi-arrow-repeat"></i> Cek Sekarang</button></form>
+    <form method="post" action="{{ url_for('alerts_read_all') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-outline-secondary btn-sm"><i class="bi bi-check2-all"></i> Tandai Semua Dibaca</button></form>
+    <form method="post" action="{{ url_for('alerts_clear') }}" onsubmit="return confirm('Hapus semua alert?')"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-outline-danger btn-sm" title="Hapus semua alert" aria-label="Hapus semua alert"><i class="bi bi-trash"></i> Hapus Semua</button></form>
+  </div>
+</div>
+
+<div class="alert alert-light small">
+  <i class="bi bi-robot"></i> Sistem memeriksa secara otomatis setiap ada data atau stok baru (dan saat Anda menekan <b>Cek Sekarang</b>) untuk tiga hal:
+  (1) stok diperkirakan habis dalam <i>lead time + 7 hari</i> (diprediksi oleh model ML),
+  (2) stok sudah di bawah batas minimum, dan (3) penjualan melonjak atau turun secara tidak wajar.
+  Klik <b>Aktifkan Notif</b> di bagian atas halaman agar notifikasi juga muncul di browser Anda.
+</div>
+
+{% for a in alerts %}
+  <div class="card alert-item {{ a.level }} {{ 'read' if a.is_read }} mb-2" data-id="{{ a.id }}">
+    <div class="card-body py-2 d-flex flex-column flex-sm-row justify-content-between align-items-sm-start gap-1 gap-sm-3">
+      <div>
+        <div class="fw-semibold">
+          <span class="badge text-bg-{{ a.level }} me-1">{{ {'danger': 'Kritis', 'warning': 'Peringatan', 'info': 'Info'}[a.level] }}</span>{{ a.title }}
+        </div>
+        <div class="small text-muted">{{ a.message }}</div>
+      </div>
+      <div class="text-sm-end small text-nowrap d-flex d-sm-block gap-3">
+        <div class="text-muted">{{ a.created_at }}</div>
+        {% if not a.is_read %}<button class="btn btn-link btn-sm p-0 mark-read">Tandai dibaca</button>{% endif %}
+      </div>
+    </div>
+  </div>
+{% else %}
+  <div class="card p-4 text-center text-muted">Belum ada alert.</div>
+{% endfor %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.querySelectorAll('.mark-read').forEach(btn => btn.addEventListener('click', async () => {
+  const card = btn.closest('[data-id]');
+  await fetch('/api/alerts/' + card.dataset.id + '/read', { method: 'POST' });
+  card.classList.add('read'); btn.remove(); pollAlerts();
+}));
+</script>
+{% endblock %}

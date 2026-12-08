@@ -1,0 +1,10 @@
+Margin stockout (%),Kebijakan,Service level (%),Rata-rata stok per SKU,Total biaya,Perubahan biaya vs A (%)
+10,A. Baseline adil (MA-28 + SS statis + variasi lead time),99.63,1460.99,46005.24,0.0
+10,A3. MA-28 + SS dinamis,99.59,1416.69,45277.05,-1.58
+10,C. CatBoost + SS dinamis (usulan),99.55,1388.15,44848.68,-2.51
+30,A. Baseline adil (MA-28 + SS statis + variasi lead time),99.63,1460.99,48920.03,0.0
+30,A3. MA-28 + SS dinamis,99.59,1416.69,48493.96,-0.87
+30,C. CatBoost + SS dinamis (usulan),99.55,1388.15,48383.26,-1.1
+50,A. Baseline adil (MA-28 + SS statis + variasi lead time),99.63,1460.99,51834.82,0.0
+50,A3. MA-28 + SS dinamis,99.59,1416.69,51710.86,-0.24
+50,C. CatBoost + SS dinamis (usulan),99.55,1388.15,51917.83,0.16

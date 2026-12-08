@@ -1,0 +1,6 @@
+Kebijakan,Service level (%),Hari stockout (total 30 SKU),Unit hilang,Rata-rata stok per SKU,Hari persediaan,Jumlah pesanan,Rata-rata safety stock,Biaya simpan,Biaya pesan,Biaya stockout,Total biaya,Total biaya (sd),Perubahan biaya vs A (%),Perubahan stok vs A (%),Selisih vs A per seed (sd)
+A0. Aturan lama (MA-28 + SS statis tanpa variasi lead time),96.96,236.2,22891.68,1206.7,8.9,355.1,113.24,21309.29,17755.0,36019.3,75083.59,1509.85,53.48,-17.41,2303.8
+A. Baseline adil (MA-28 + SS statis + variasi lead time),99.63,36.4,2778.08,1460.99,10.76,365.3,394.25,26282.84,18265.0,4372.19,48920.03,1027.15,0.0,0.0,0.0
+A3. MA-28 + SS dinamis,99.59,43.5,3064.8,1416.69,10.43,365.3,340.89,25403.6,18265.0,4825.36,48493.96,1322.92,-0.87,-3.03,764.3
+B. CatBoost + SS statis (adil),99.62,37.9,2871.73,1451.25,10.7,365.2,394.25,26090.6,18260.0,4515.13,48865.73,627.15,-0.11,-0.67,674.77
+C. CatBoost + SS dinamis (usulan),99.55,49.1,3366.76,1388.15,10.24,364.9,326.49,24836.4,18245.0,5301.86,48383.26,704.02,-1.1,-4.99,1108.98
