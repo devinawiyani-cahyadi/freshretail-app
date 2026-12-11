@@ -1,4 +1,4 @@
-# FreshRetailNet-50K (produk segar, data nyata)
+# FreshRetail (produk segar, data nyata)
 
 Versi ini memindahkan seluruh proyek dari dataset FMCG sintetis ke **FreshRetailNet-50K** (Wang dkk., 2025,
 arXiv:2505.16319): 50.000 deret penjualan harian produk segar dari 898 toko di 18 kota, dengan anotasi stok habis per jam.
